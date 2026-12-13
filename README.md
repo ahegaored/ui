@@ -7,7 +7,7 @@
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#getting-started)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core).
+**ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core), providing the web interface for generating, editing, and organizing studio-grade adult content.
 
 <img src="docs/hero.webp" alt="ahegaored/ui on a Mac and an iPhone with blur mode enabled">
 
