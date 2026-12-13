@@ -3,6 +3,7 @@ name: Publish Image
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths-ignore:
       - "README.md"
       - "docs/**"
@@ -21,7 +22,7 @@ env:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     strategy:
       matrix:
         include:
@@ -64,9 +65,15 @@ jobs:
         env:
           API_OPENROUTER_KEY: publish-placeholder
         run: |
+          # Tag builds publish an immutable semver stack; main keeps :latest fresh.
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            stack="$IMAGE:${GITHUB_REF#refs/tags/v}"
+          else
+            stack="$IMAGE:latest"
+          fi
           for service in app api worker; do
             tag="$IMAGE:$service-$GITHUB_SHA"
             docker buildx imagetools create -t "$tag" "$tag-amd64" "$tag-arm64"
             sed -i "s|image: $IMAGE:$service$|image: $tag|" compose.production.yaml
           done
-          docker compose -f compose.production.yaml publish -y "$IMAGE:latest"
+          docker compose -f compose.production.yaml publish -y "$stack"
