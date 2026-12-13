@@ -10,30 +10,19 @@
 
 ## Getting started
 
-Install Docker with Compose 2.32 or newer, Node.js 24, and pnpm 11. Docker installs and runs the application dependencies.
+[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it.
 
-### Environment setup
+1. [Download the project](https://github.com/ahegaored/ui/archive/refs/heads/main.zip) and unzip it.
+2. Copy `.env.example` to `.env` in the project folder and fill in your API keys.
+3. Open a terminal in the project folder and run the setup script. On Windows, use WSL.
 
-Copy the example file from the repository root, then fill in the required values in `.env`.
+   ```sh
+   sh scripts/setup-env.sh
+   ```
 
-```sh
-cp .env.example .env
-```
+4. When the terminal prints `Ready`, open [the app](http://localhost:5173).
 
-### Connect to ComfyUI
-
-- **Local GPU** — When setup detects an NVIDIA GPU and the NVIDIA Docker runtime, it starts `ghcr.io/ahegaored/core:latest`. Keep `WORKER_COMFYUI_URL=http://comfyui:8188` and set `COMFYUI_HF_TOKEN` and `COMFYUI_CA_TOKEN` in `.env`.
-- **Existing server** — Set `WORKER_COMFYUI_URL` to a ComfyUI address the worker container can reach. See [ahegaored/core](https://github.com/ahegaored/core#getting-started) for hardware requirements and RunPod setup.
-
-### Run ahegaored/ui locally
-
-Start the development environment from the repository root.
-
-```sh
-pnpm dev
-```
-
-Setup starts PostgreSQL, Redis, and MinIO for S3-compatible storage, configures the storage bucket, builds the applications, and applies database migrations.
+## Local services
 
 | Service               | Address               |
 | --------------------- | --------------------- |
@@ -44,17 +33,3 @@ Setup starts PostgreSQL, Redis, and MinIO for S3-compatible storage, configures 
 Source changes reload the applications automatically. Changes to package manifests or the lockfile rebuild the development images. Restart the stack after editing `.env`.
 
 Follow application logs with `docker compose logs -f`. Stop the stack with `docker compose down`. Database and storage volumes persist across restarts.
-
-## Database migrations
-
-With the API container running, generate a migration after changing a schema.
-
-```sh
-pnpm db:migrate
-```
-
-Review the generated files, then apply the migration.
-
-```sh
-pnpm db:apply
-```
