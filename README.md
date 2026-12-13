@@ -19,7 +19,7 @@ UI runs on top of [ahegaored/core](https://github.com/ahegaored/core). Follow [i
 
 ### Running locally
 
-Save your [OpenRouter key](https://openrouter.ai/keys) in a file named `.env`. The UI reaches ahegaored/core through `WORKER_COMFYUI_URL`. `host.docker.internal` is Docker's name for your own machine.
+Create an [OpenRouter key](https://openrouter.ai/keys) and save it in a file named `.env`. The UI reaches ahegaored/core through `WORKER_COMFYUI_URL`, where `host.docker.internal` is Docker's name for your own machine.
 
 ```dotenv
 API_OPENROUTER_KEY=your_openrouter_key
