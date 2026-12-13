@@ -2,16 +2,18 @@
 
 # ahegaored/ui
 
-[![Image publish](https://img.shields.io/github/actions/workflow/status/ahegaored/ui/publish.yml?branch=main&label=publish&logo=githubactions&logoColor=white)](https://github.com/ahegaored/ui/actions/workflows/publish.yml)
+[![Image publish](https://img.shields.io/github/actions/workflow/status/ahegaored/ui/publish.yaml?branch=main&label=publish&logo=githubactions&logoColor=white)](https://github.com/ahegaored/ui/actions/workflows/publish.yaml)
 [![Docker platform: linux/amd64 + arm64](https://img.shields.io/badge/Docker-linux%2Famd64_+_arm64-2496ED?logo=docker&logoColor=white)](#running-locally)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#getting-started)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 **ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core).
 
-## Getting started
+## Prerequisites
 
 UI runs on top of [ahegaored/core](https://github.com/ahegaored/core). Follow [its getting started guide](https://github.com/ahegaored/core#getting-started) to start it. Once [ComfyUI](http://localhost:8188) loads, ahegaored/core is ready.
+
+## Getting started
 
 ### Running locally
 
