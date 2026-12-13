@@ -10,9 +10,11 @@
 
 ## Getting started
 
-[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it. Then run the following command from the project root.
+[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it. Then clone the repository and start the app.
 
 ```sh
+git clone https://github.com/ahegaored/ui.git
+cd ui
 pnpm dev
 ```
 
