@@ -7,7 +7,7 @@
 [![pnpm: 11](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)](package.json)
 [![ComfyUI: 3 workflows](https://img.shields.io/badge/ComfyUI-3_workflows-AC4776)](#workflows)
 
-**ahegaored/ui** is the ahegao.red web interface for generating, editing, and organizing NSFW images and videos with [ahegaored/core](https://github.com/ahegaored/core).
+**ahegaored/ui** is a web interface for generating, editing, and organizing NSFW images and videos with [ahegaored/core](https://github.com/ahegaored/core).
 
 ## Workflows
 
