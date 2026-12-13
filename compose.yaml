@@ -158,9 +158,7 @@ services:
       - starter-minio-data:/data
 
   comfyui:
-    build:
-      context: ./core
-      dockerfile: Dockerfile
+    image: ghcr.io/ahegaored/core:latest
     init: true
     profiles:
       - gpu

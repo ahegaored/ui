@@ -8,13 +8,9 @@ Install Docker with Compose 2.32 or newer, Node.js 24, and pnpm 11.
 
 Docker installs and runs all application dependencies.
 
-## Workflow checkout
+## ComfyUI
 
-The app can connect to an existing ComfyUI server through `WORKER_COMFYUI_URL`. To build the optional local GPU service, check out the pinned ComfyUI project:
-
-```sh
-git submodule update --init
-```
+The optional GPU service uses `ghcr.io/ahegaored/core:latest`. Set `WORKER_COMFYUI_URL` to connect to an existing ComfyUI server.
 
 The worker's API workflow definitions live in `libs/inference/src/workflows`.
 
