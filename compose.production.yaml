@@ -1,0 +1,103 @@
+name: ahegaored
+x-backend: &backend
+  NODE_ENV: production
+  API_DATABASE_URL: postgresql://ui:local@db:5432/ui
+  QUEUE_REDIS_URL: redis://queue:6379
+  API_S3_ENDPOINT: http://storage:9000
+  API_S3_ACCESS_KEY: gallery
+  API_S3_SECRET_KEY: local-storage
+  API_S3_PUBLIC_BUCKET: gallery
+  API_S3_PUBLIC_URL: http://localhost:5173/gallery
+
+services:
+  app:
+    image: ghcr.io/ahegaored/ui:app
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/ahegaored/ui:api
+    environment:
+      <<: *backend
+      API_PORT: "8000"
+      API_OPENROUTER_KEY: ${API_OPENROUTER_KEY:?Set API_OPENROUTER_KEY to your OpenRouter key}
+      API_OPENROUTER_MODEL: ${API_OPENROUTER_MODEL:-x-ai/grok-4.7}
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    image: ghcr.io/ahegaored/ui:worker
+    environment:
+      <<: *backend
+      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:-http://host.docker.internal:8188}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ui
+      POSTGRES_USER: ui
+      POSTGRES_PASSWORD: local
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ui"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  queue:
+    image: redis:7-alpine
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 10
+    restart: unless-stopped
+
+  storage:
+    image: &minio minio/minio:latest@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    environment:
+      MINIO_ROOT_USER: gallery
+      MINIO_ROOT_PASSWORD: local-storage
+    command: server /data
+    volumes:
+      - storage:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  storage-init:
+    image: *minio
+    depends_on:
+      storage:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://storage:9000 gallery local-storage
+        mc mb --ignore-existing local/gallery
+        mc anonymous set download local/gallery
+
+volumes:
+  db:
+  queue:
+  storage:

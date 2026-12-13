@@ -2,20 +2,43 @@
 
 # ahegaored/ui
 
-[![Docker Compose: 2.32+](https://img.shields.io/badge/Docker_Compose-2.32%2B-2496ED?logo=docker&logoColor=white)](#getting-started)
-[![Node.js: 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)](#getting-started)
-[![pnpm: 11](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)](package.json)
+[![Image publish](https://img.shields.io/github/actions/workflow/status/ahegaored/ui/publish.yml?branch=main&label=publish&logo=githubactions&logoColor=white)](https://github.com/ahegaored/ui/actions/workflows/publish.yml)
+[![Docker platform: linux/amd64 + arm64](https://img.shields.io/badge/Docker-linux%2Famd64_+_arm64-2496ED?logo=docker&logoColor=white)](#running-locally)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#getting-started)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**ahegaored/ui** is a web interface for generating, editing, and organizing NSFW images and videos with [ahegaored/core](https://github.com/ahegaored/core).
+**ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core).
 
 ## Getting started
 
-[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it. Then clone the repository and start the app.
+UI runs on top of [ahegaored/core](https://github.com/ahegaored/core). Follow [its getting started guide](https://github.com/ahegaored/core#getting-started) to start it. Once [ComfyUI](http://localhost:8188) loads, ahegaored/core is ready.
 
-```sh
-git clone https://github.com/ahegaored/ui.git
-cd ui
-pnpm dev
+### Running locally
+
+Save your [OpenRouter key](https://openrouter.ai/keys) in a file named `.env`. The UI reaches ahegaored/core through `WORKER_COMFYUI_URL`. `host.docker.internal` is Docker's name for your own machine.
+
+```dotenv
+API_OPENROUTER_KEY=your_openrouter_key
+WORKER_COMFYUI_URL=http://host.docker.internal:8188
+
+# Only when ahegaored/core runs on RunPod or another machine:
+# WORKER_COMFYUI_URL=https://your-server
 ```
 
-Once the app starts, open [http://localhost:5173](http://localhost:5173) in your browser.
+Run this command from the folder containing `.env`.
+
+```sh
+docker compose --env-file .env -f oci://ghcr.io/ahegaored/ui:latest up -d --wait
+```
+
+Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+---
+
+## Disclaimer
+
+You are solely responsible for how you use the software and for everything you create, store, or distribute with it. Use it only in compliance with all applicable laws. Do not use it to create sexual content depicting minors, real or fictional, or intimate content of a real person without their consent. You must be of legal age in your jurisdiction to use the software.
+
+## License
+
+Distributed under the [Apache License 2.0](LICENSE).

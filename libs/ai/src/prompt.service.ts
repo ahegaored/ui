@@ -64,20 +64,6 @@ export class PromptService {
       );
     }
 
-    const rewritten = result.text.trim();
-
-    if (rewritten === 'REQUEST_DECLINED') {
-      throw new UnprocessableEntityException(
-        'This prompt can’t be used for generation.',
-      );
-    }
-
-    if (!rewritten) {
-      throw new BadGatewayException(
-        'The prompt rewrite returned no text. Try again.',
-      );
-    }
-
-    return rewritten;
+    return result.text.trim();
   }
 }

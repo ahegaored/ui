@@ -14,12 +14,13 @@ COPY libs/storage/package.json libs/storage/
 COPY libs/compression/package.json libs/compression/
 COPY libs/queue/package.json libs/queue/
 COPY libs/ai/package.json libs/ai/
+COPY libs/inference/package.json libs/inference/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 COPY . .
 
-RUN pnpm app:build
+RUN VITE_API_URL=http://localhost:5173/api pnpm --filter app run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
 COPY apps/app/nginx.conf /etc/nginx/conf.d/default.conf
