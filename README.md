@@ -10,17 +10,11 @@
 
 ## Getting started
 
-[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it.
+[Download Docker Desktop](https://www.docker.com/products/docker-desktop/), install it, and open it. Then run the following command from the project root.
 
-1. [Download the project](https://github.com/ahegaored/ui/archive/refs/heads/main.zip) and unzip it.
-2. Copy `.env.example` to `.env` in the project folder and fill in your API keys.
-3. Open a terminal in the project folder and run the setup script. On Windows, use WSL.
-
-   ```sh
-   sh scripts/setup-env.sh
-   ```
-
-4. When the terminal prints `Ready`, open [the app](http://localhost:5173).
+```sh
+pnpm dev
+```
 
 ## Local services
 
