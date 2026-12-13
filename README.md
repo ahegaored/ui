@@ -9,6 +9,8 @@
 
 **ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core).
 
+<img src="docs/hero.webp" alt="ahegaored/ui on a Mac and an iPhone with blur mode enabled">
+
 ## Prerequisites
 
 UI runs on top of [ahegaored/core](https://github.com/ahegaored/core). Follow [its getting started guide](https://github.com/ahegaored/core#getting-started) to start it. Once [ComfyUI](http://localhost:8188) loads, ahegaored/core is ready.
