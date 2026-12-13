@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - libs/*
+allowBuilds:
+  "@scarf/scarf": false
+  sharp: false
+  msgpackr-extract: true
+  esbuild: true
+  "@nestjs/core": true
+saveExact: true
+verifyDepsBeforeRun: false
