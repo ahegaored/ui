@@ -5,19 +5,8 @@
 [![Docker Compose: 2.32+](https://img.shields.io/badge/Docker_Compose-2.32%2B-2496ED?logo=docker&logoColor=white)](#getting-started)
 [![Node.js: 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)](#getting-started)
 [![pnpm: 11](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)](package.json)
-[![ComfyUI: 3 workflows](https://img.shields.io/badge/ComfyUI-3_workflows-AC4776)](#workflows)
 
 **ahegaored/ui** is a web interface for generating, editing, and organizing NSFW images and videos with [ahegaored/core](https://github.com/ahegaored/core).
-
-## Workflows
-
-Start with a prompt, upload an image, or pick a still from your gallery.
-
-| Text to image                                                        | Image to image                                        | Image to video                                                               |
-| -------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Describe the subject, lighting, and composition to generate a still. | Select an image and describe what you want to change. | Choose a starting image and describe how the subject and camera should move. |
-
-The TypeScript workspace includes a React frontend, a NestJS API, and a worker that runs jobs in ComfyUI. The worker loads its API workflows from [`libs/inference/src/workflows`](libs/inference/src/workflows).
 
 ## Getting started
 
