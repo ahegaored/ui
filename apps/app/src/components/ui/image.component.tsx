@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 
+import { MEDIA_BLUR_CLASS, useBlur } from '@/components/blur.provider';
+
 type ImageProps = ComponentProps<'img'> & { alt: string };
 
 export function Image(props: ImageProps) {
@@ -30,6 +32,7 @@ function DecodedImage({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
+  const { blurred } = useBlur();
 
   const reveal = useCallback(() => setStatus('ready'), []);
 
@@ -45,6 +48,8 @@ function DecodedImage({
       alt={alt}
       decoding={decoding}
       className={cn(
+        'motion-safe:transition-[filter] motion-safe:duration-200',
+        blurred && MEDIA_BLUR_CLASS,
         className,
         status === 'loading' && 'opacity-0',
         status === 'ready' &&

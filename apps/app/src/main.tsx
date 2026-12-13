@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BlurProvider } from '@/components/blur.provider';
 import { ThemeProvider } from '@/components/theme.provider';
 import { App } from './App';
 import { QueryProvider } from './providers/query.provider';
@@ -15,9 +16,11 @@ const root = createRoot(container);
 root.render(
   <StrictMode>
     <ThemeProvider>
-      <QueryProvider>
-        <App />
-      </QueryProvider>
+      <BlurProvider>
+        <QueryProvider>
+          <App />
+        </QueryProvider>
+      </BlurProvider>
     </ThemeProvider>
   </StrictMode>,
 );

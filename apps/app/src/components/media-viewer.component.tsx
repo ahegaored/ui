@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { cn } from 'cn';
 
+import { MEDIA_BLUR_CLASS, useBlur } from '@/components/blur.provider';
 import { Image } from '@/components/ui/image.component';
 
 type MediaViewerProps = Omit<ComponentProps<typeof Image>, 'src' | 'alt'> & {
@@ -37,6 +38,7 @@ export function MediaViewer({
 }: MediaViewerProps) {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(true);
+  const { blurred } = useBlur();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const origin = useRef<DOMRect | null>(null);
@@ -175,7 +177,10 @@ export function MediaViewer({
                 loop
                 playsInline
                 preload="metadata"
-                className="pointer-events-auto max-h-full max-w-full"
+                className={cn(
+                  'pointer-events-auto max-h-full max-w-full motion-safe:transition-[filter] motion-safe:duration-200',
+                  blurred && MEDIA_BLUR_CLASS,
+                )}
               />
             </motion.div>
           ) : (
@@ -230,6 +235,7 @@ function VideoPreview({
   height?: number | string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const { blurred } = useBlur();
 
   // Offscreen tiles stay paused so a gallery of clips doesn't decode all at once.
   useEffect(() => {
@@ -258,7 +264,11 @@ function VideoPreview({
       loop
       playsInline
       preload="metadata"
-      className={className}
+      className={cn(
+        className,
+        'motion-safe:transition-[filter] motion-safe:duration-200',
+        blurred && MEDIA_BLUR_CLASS,
+      )}
     />
   );
 }

@@ -10,12 +10,15 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from 'cn';
 import {
   ArrowUpIcon,
+  EyeIcon,
+  EyeOffIcon,
   SlidersHorizontalIcon,
   UploadIcon,
   PlusIcon,
   XIcon,
 } from 'lucide-react';
 
+import { useBlur } from '@/components/blur.provider';
 import { useUploadFileMutation } from '@/api/mutations';
 import {
   DropdownMenu,
@@ -27,6 +30,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Image } from '@/components/ui/image.component';
 import {
   InputGroup,
   InputGroupAddon,
@@ -93,6 +97,7 @@ export function GenerationPrompt({
   const fileInput = useRef<HTMLInputElement>(null);
   const reducedMotion = useReducedMotion();
   const uploadFile = useUploadFileMutation();
+  const { blurred, toggleBlur } = useBlur();
   const canGenerate = prompt.trim().length > 0 && !uploading;
 
   useEffect(() => {
@@ -163,7 +168,11 @@ export function GenerationPrompt({
   }
 
   return (
-    <form ref={formRef} className="generation-composer" onSubmit={submit}>
+    <form
+      ref={formRef}
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-[calc(env(safe-area-inset-left)+0.7rem)] z-10 mx-auto max-w-[46rem] right-[calc(env(safe-area-inset-right)+0.7rem)]"
+      onSubmit={submit}
+    >
       <input
         ref={fileInput}
         type="file"
@@ -177,21 +186,21 @@ export function GenerationPrompt({
       />
       {isDraggingImage ? (
         <div
-          className="generation-composer-surface generation-composer-drop-target"
+          className="flex min-h-[5.85rem] items-center justify-center gap-3 rounded-[1.3rem] border border-foreground/26 bg-[linear-gradient(165deg,color-mix(in_srgb,var(--card),var(--foreground)_6%),var(--card)_75%)] p-4 text-[0.9rem] font-semibold text-foreground shadow-[0_8px_36px_#10101026] backdrop-blur-xl"
           role="status"
         >
-          <span className="generation-composer-drop-icon">
+          <span className="grid size-[2.45rem] place-items-center rounded-[0.75rem] bg-primary text-primary-foreground">
             <UploadIcon className="size-5" aria-hidden="true" />
           </span>
           <span>Drop image here</span>
         </div>
       ) : (
-        <InputGroup className="generation-composer-surface">
+        <InputGroup className="rounded-[1.3rem] bg-card/[0.92] shadow-[0_8px_36px_#10101026] backdrop-blur-xl">
           {source && (
             <InputGroupAddon align="block-start">
               <div className="flex w-full items-center gap-2.5">
                 <div className="relative shrink-0">
-                  <img
+                  <Image
                     src={source.previewSrc}
                     alt=""
                     className="size-11 rounded-xl object-cover"
@@ -258,21 +267,32 @@ export function GenerationPrompt({
                 formRef.current?.requestSubmit();
               }
             }}
-            className="generation-composer-input"
+            className="min-h-12 max-h-[min(28dvh,12rem)] px-[0.95rem] pt-[0.85rem] pb-[0.35rem]"
           />
           <InputGroupAddon
             align="block-end"
-            className="generation-composer-actions"
+            className="gap-[0.3rem] px-[0.45rem] pt-[0.2rem] pb-[0.45rem]"
           >
             <InputGroupButton
               size="icon-sm"
               variant="secondary"
-              className="composer-icon-button"
+              className="size-[2.15rem] cursor-pointer rounded-full bg-foreground/[0.07] hover:bg-foreground/[0.14]"
               aria-label={uploading ? 'Uploading image' : 'Attach image'}
               disabled={uploading}
               onClick={() => fileInput.current?.click()}
             >
               <PlusIcon />
+            </InputGroupButton>
+            <InputGroupButton
+              size="icon-sm"
+              variant="secondary"
+              className="size-[2.15rem] cursor-pointer rounded-full bg-foreground/[0.07] hover:bg-foreground/[0.14]"
+              aria-label="Blur media"
+              aria-pressed={blurred}
+              title={blurred ? 'Turn off blur' : 'Blur all media'}
+              onClick={toggleBlur}
+            >
+              {blurred ? <EyeOffIcon /> : <EyeIcon />}
             </InputGroupButton>
             {!source && (
               <DropdownMenu>
@@ -282,7 +302,7 @@ export function GenerationPrompt({
                     variant="secondary"
                     aria-label="Generation settings"
                     title="Generation settings"
-                    className="composer-icon-button ml-auto"
+                    className="ml-auto size-[2.15rem] cursor-pointer rounded-full bg-foreground/[0.07] hover:bg-foreground/[0.14] aria-expanded:bg-foreground/[0.14]"
                   >
                     <SlidersHorizontalIcon />
                   </InputGroupButton>
@@ -322,7 +342,10 @@ export function GenerationPrompt({
               type="submit"
               size="icon-sm"
               variant="default"
-              className={cn('composer-icon-button', source && 'ml-auto')}
+              className={cn(
+                'size-[2.15rem] cursor-pointer rounded-full',
+                source && 'ml-auto',
+              )}
               disabled={!canGenerate}
               aria-label={source ? actionLabel(mode) : 'Generate image'}
               title={source ? actionLabel(mode) : 'Generate image'}
@@ -333,7 +356,10 @@ export function GenerationPrompt({
         </InputGroup>
       )}
       {error && !isDraggingImage && (
-        <p role="alert" className="composer-error">
+        <p
+          role="alert"
+          className="mt-[0.35rem] w-fit rounded-[0.75rem] bg-card px-[0.65rem] py-[0.35rem] text-xs text-destructive"
+        >
           {error}
         </p>
       )}

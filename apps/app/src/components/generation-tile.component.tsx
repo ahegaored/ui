@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cn } from 'cn';
 import {
   CheckIcon,
   ClapperboardIcon,
@@ -56,6 +57,18 @@ export function GenerationTile({
     job.type !== 'IMAGE_TO_VIDEO' && file?.url
       ? { id: file.id, previewSrc, width: file.width, height: file.height }
       : undefined;
+  const onMedia = hasMedia || job.status === 'failed';
+  const footerClassName = cn(
+    'pointer-events-none absolute inset-x-0 bottom-0 flex justify-end p-[0.45rem]',
+    hasMedia
+      ? 'bg-linear-to-b from-transparent to-black/80 pt-6 text-white'
+      : job.status === 'failed' && 'text-white',
+  );
+  const actionClassName = cn(
+    'cursor-pointer rounded-full',
+    onMedia &&
+      'text-white hover:bg-white/20 hover:text-white focus-visible:bg-white/20 focus-visible:text-white',
+  );
 
   return (
     <article
@@ -85,16 +98,8 @@ export function GenerationTile({
           </p>
         </div>
       )}
-      <div
-        className={
-          hasMedia
-            ? 'tile-footer tile-footer-media'
-            : job.status === 'failed'
-              ? 'tile-footer text-white'
-              : 'tile-footer'
-        }
-      >
-        <div className="tile-actions">
+      <div className={footerClassName}>
+        <div className="pointer-events-auto flex gap-0.5">
           {hasMedia && image && (
             <>
               <Button
@@ -103,6 +108,7 @@ export function GenerationTile({
                 variant="ghost"
                 aria-label="Edit image"
                 title="Edit image"
+                className={actionClassName}
                 onClick={() =>
                   onSelectSource({ ...image, mode: 'image-to-image' })
                 }
@@ -115,6 +121,7 @@ export function GenerationTile({
                 variant="ghost"
                 aria-label="Animate image"
                 title="Animate image"
+                className={actionClassName}
                 onClick={() =>
                   onSelectSource({ ...image, mode: 'image-to-video' })
                 }
@@ -131,6 +138,7 @@ export function GenerationTile({
                 size="icon"
                 aria-label={copyStatus || 'Copy prompt'}
                 title={copyStatus || 'Copy prompt'}
+                className={actionClassName}
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(prompt);
@@ -157,6 +165,7 @@ export function GenerationTile({
             size="icon"
             aria-label="Delete generation"
             title="Delete generation"
+            className={actionClassName}
             onClick={() => {
               if (window.confirm('Delete this generation?')) onRemove();
             }}
