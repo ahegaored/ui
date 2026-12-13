@@ -18,14 +18,4 @@ cd ui
 pnpm dev
 ```
 
-## Local services
-
-| Service               | Address               |
-| --------------------- | --------------------- |
-| App                   | http://localhost:5173 |
-| API                   | http://localhost:8000 |
-| MinIO storage console | http://localhost:9001 |
-
-Source changes reload the applications automatically. Changes to package manifests or the lockfile rebuild the development images. Restart the stack after editing `.env`.
-
-Follow application logs with `docker compose logs -f`. Stop the stack with `docker compose down`. Database and storage volumes persist across restarts.
+Once the app starts, open [http://localhost:5173](http://localhost:5173) in your browser.
