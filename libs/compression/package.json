@@ -1,0 +1,8 @@
+{
+  "name": "@libs/compression",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

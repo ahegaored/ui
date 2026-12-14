@@ -1,0 +1,182 @@
+name: ahegao-ui
+
+x-source-volumes: &source-volumes
+  - ./apps/worker/src:/app/apps/worker/src
+  - ./apps/worker/tsconfig.app.json:/app/apps/worker/tsconfig.app.json
+  - ./apps/worker/tsconfig.json:/app/apps/worker/tsconfig.json
+  - ./libs/queue/src:/app/libs/queue/src
+  - ./libs/ai/src:/app/libs/ai/src
+  - ./libs/inference/src:/app/libs/inference/src
+  - ./apps/api/src:/app/apps/api/src
+  - ./apps/api/tsconfig.app.json:/app/apps/api/tsconfig.app.json
+  - ./apps/api/tsconfig.json:/app/apps/api/tsconfig.json
+  - ./libs/shared/src:/app/libs/shared/src
+  - ./libs/storage/src:/app/libs/storage/src
+  - ./libs/compression/src:/app/libs/compression/src
+  - ./libs/types/src:/app/libs/types/src
+  - ./nest-cli.json:/app/nest-cli.json
+  - ./tsconfig.json:/app/tsconfig.json
+  - ./biome.json:/app/biome.json
+  - ./apps/app/src:/app/apps/app/src
+  - ./apps/app/index.html:/app/apps/app/index.html
+  - ./apps/app/vite.config.ts:/app/apps/app/vite.config.ts
+  - ./apps/app/tsconfig.json:/app/apps/app/tsconfig.json
+
+x-dependency-watch: &dependency-watch
+  - path: .
+    action: rebuild
+    include:
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - apps/*/package.json
+      - apps/*/Dockerfile.dev
+      - libs/*/package.json
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    init: true
+    environment:
+      NODE_ENV: ${NODE_ENV:?NODE_ENV is required}
+      API_PORT: ${API_PORT:?API_PORT is required}
+      API_DATABASE_URL: ${API_DATABASE_URL:?API_DATABASE_URL is required}
+      QUEUE_REDIS_URL: ${QUEUE_REDIS_URL:?QUEUE_REDIS_URL is required}
+      API_S3_ENDPOINT: ${API_S3_ENDPOINT:?API_S3_ENDPOINT is required}
+      API_S3_ACCESS_KEY: ${API_S3_ACCESS_KEY:?API_S3_ACCESS_KEY is required}
+      API_S3_SECRET_KEY: ${API_S3_SECRET_KEY:?API_S3_SECRET_KEY is required}
+      API_S3_PUBLIC_BUCKET: ${API_S3_PUBLIC_BUCKET:?API_S3_PUBLIC_BUCKET is required}
+      API_S3_PUBLIC_URL: ${API_S3_PUBLIC_URL:?API_S3_PUBLIC_URL is required}
+      API_OPENROUTER_KEY: ${API_OPENROUTER_KEY:?API_OPENROUTER_KEY is required}
+      API_OPENROUTER_MODEL: ${API_OPENROUTER_MODEL:?API_OPENROUTER_MODEL is required}
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "8000:8000"
+    volumes: *source-volumes
+    develop:
+      watch: *dependency-watch
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile.dev
+    init: true
+    environment:
+      NODE_ENV: ${NODE_ENV:?NODE_ENV is required}
+      API_DATABASE_URL: ${API_DATABASE_URL:?API_DATABASE_URL is required}
+      QUEUE_REDIS_URL: ${QUEUE_REDIS_URL:?QUEUE_REDIS_URL is required}
+      API_S3_ENDPOINT: ${API_S3_ENDPOINT:?API_S3_ENDPOINT is required}
+      API_S3_ACCESS_KEY: ${API_S3_ACCESS_KEY:?API_S3_ACCESS_KEY is required}
+      API_S3_SECRET_KEY: ${API_S3_SECRET_KEY:?API_S3_SECRET_KEY is required}
+      API_S3_PUBLIC_BUCKET: ${API_S3_PUBLIC_BUCKET:?API_S3_PUBLIC_BUCKET is required}
+      API_S3_PUBLIC_URL: ${API_S3_PUBLIC_URL:?API_S3_PUBLIC_URL is required}
+      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:-http://comfyui:8188}
+      WATCHPACK_POLLING: "true"
+    volumes: *source-volumes
+    develop:
+      watch: *dependency-watch
+    depends_on:
+      db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+  app:
+    build:
+      context: .
+      dockerfile: apps/app/Dockerfile.dev
+    init: true
+    environment:
+      VITE_API_URL: ${VITE_API_URL:?VITE_API_URL is required}
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes: *source-volumes
+    develop:
+      watch: *dependency-watch
+    depends_on:
+      api:
+        condition: service_healthy
+  queue:
+    image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    command:
+      [
+        "redis-server",
+        "--maxmemory",
+        "512mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - queue-data:/data
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ui
+      POSTGRES_USER: ui
+      POSTGRES_PASSWORD: local
+    ports:
+      - "5432:5432"
+    volumes:
+      - starter-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      retries: 20
+  storage:
+    image: minio/minio:latest@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    environment:
+      MINIO_ROOT_USER: ${API_S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${API_S3_SECRET_KEY}
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ':9001'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - starter-minio-data:/data
+
+  comfyui:
+    image: ghcr.io/ahegaored/core:latest
+    init: true
+    profiles:
+      - gpu
+    gpus: all
+    ports:
+      - "8188:8188"
+    environment:
+      HF_TOKEN: ${COMFYUI_HF_TOKEN:-}
+      CA_TOKEN: ${COMFYUI_CA_TOKEN:-}
+    volumes:
+      - /workspace:/workspace
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8188/system_stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30m
+volumes:
+  queue-data:
+  starter-minio-data:
+  starter-postgres-data:

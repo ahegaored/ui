@@ -1,0 +1,225 @@
+{
+  "101": {
+    "inputs": {
+      "images": ["d7f81c2e:12", 0]
+    },
+    "class_type": "PreviewImage",
+    "_meta": {
+      "title": "Preview Image"
+    }
+  },
+  "107": {
+    "inputs": {
+      "image": "default.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "d7f81c2e:3": {
+    "inputs": {
+      "vae_name": "ahegao_red_t2i_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "d7f81c2e:9": {
+    "inputs": {
+      "conditioning": ["d7f81c2e:116", 0]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Conditioning Zero Out"
+    }
+  },
+  "d7f81c2e:8": {
+    "inputs": {
+      "prompt": "",
+      "grounding_px": 1024,
+      "system_prompt": "",
+      "clip": ["d7f81c2e:108", 1],
+      "image": ["107", 0],
+      "image_b": ["107", 0]
+    },
+    "class_type": "Krea2EditGroundedEncode",
+    "_meta": {
+      "title": "Positive Grounded Encode"
+    }
+  },
+  "d7f81c2e:10": {
+    "inputs": {
+      "width": ["d7f81c2e:119", 0],
+      "height": ["d7f81c2e:119", 1],
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Empty Latent Image"
+    }
+  },
+  "d7f81c2e:12": {
+    "inputs": {
+      "samples": ["d7f81c2e:11", 0],
+      "vae": ["d7f81c2e:3", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "d7f81c2e:11": {
+    "inputs": {
+      "seed": 1010033636225960,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["d7f81c2e:115", 0],
+      "positive": ["d7f81c2e:8", 0],
+      "negative": ["d7f81c2e:9", 0],
+      "latent_image": ["d7f81c2e:10", 0]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "d7f81c2e:1": {
+    "inputs": {
+      "unet_name": "ahegao_red_t2i_unet.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "d7f81c2e:2": {
+    "inputs": {
+      "clip_name": "ahegao_red_t2i_text_encoder.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "d7f81c2e:108": {
+    "inputs": {
+      "model": ["d7f81c2e:1", 0],
+      "clip": ["d7f81c2e:2", 0],
+      "lora_stack": ["d7f81c2e:112", 0]
+    },
+    "class_type": "CR Apply LoRA Stack",
+    "_meta": {
+      "title": "Apply LoRA Stack"
+    }
+  },
+  "d7f81c2e:111": {
+    "inputs": {
+      "switch_1": "On",
+      "lora_name_1": "ahegao_red_t2i_lora_1.safetensors",
+      "model_weight_1": 1,
+      "clip_weight_1": 1,
+      "switch_2": "On",
+      "lora_name_2": "ahegao_red_t2i_lora_2.safetensors",
+      "model_weight_2": 1,
+      "clip_weight_2": 1,
+      "switch_3": "On",
+      "lora_name_3": "ahegao_red_t2i_lora_3.safetensors",
+      "model_weight_3": 1,
+      "clip_weight_3": 1
+    },
+    "class_type": "CR LoRA Stack",
+    "_meta": {
+      "title": ""
+    }
+  },
+  "d7f81c2e:112": {
+    "inputs": {
+      "switch_1": "On",
+      "lora_name_1": "ahegao_red_t2i_lora_4.safetensors",
+      "model_weight_1": 0.1,
+      "clip_weight_1": 0.1,
+      "switch_2": "Off",
+      "lora_name_2": "None",
+      "model_weight_2": 0,
+      "clip_weight_2": 0,
+      "switch_3": "Off",
+      "lora_name_3": "None",
+      "model_weight_3": 0,
+      "clip_weight_3": 0,
+      "lora_stack": ["d7f81c2e:111", 0]
+    },
+    "class_type": "CR LoRA Stack",
+    "_meta": {
+      "title": ""
+    }
+  },
+  "d7f81c2e:114": {
+    "inputs": {
+      "lora_name": "ahegao_red_i2i_lora_1.safetensors",
+      "strength_model": 1,
+      "model": ["d7f81c2e:108", 0]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Identity Edit LoRA"
+    }
+  },
+  "d7f81c2e:115": {
+    "inputs": {
+      "ref_boost": 1,
+      "ref_boost_a": 1,
+      "fit_mode": "fit",
+      "model": ["d7f81c2e:114", 0],
+      "source_latent": ["d7f81c2e:117", 0],
+      "vae": ["d7f81c2e:3", 0],
+      "source_image": ["107", 0],
+      "source_image_b": ["107", 0],
+      "target_latent": ["d7f81c2e:10", 0]
+    },
+    "class_type": "Krea2EditModelPatch",
+    "_meta": {
+      "title": ""
+    }
+  },
+  "d7f81c2e:116": {
+    "inputs": {
+      "prompt": "",
+      "grounding_px": 1024,
+      "system_prompt": "",
+      "clip": ["d7f81c2e:108", 1],
+      "image": ["107", 0],
+      "image_b": ["107", 0]
+    },
+    "class_type": "Krea2EditGroundedEncode",
+    "_meta": {
+      "title": "Negative Grounded Encode"
+    }
+  },
+  "d7f81c2e:117": {
+    "inputs": {
+      "pixels": ["107", 0],
+      "vae": ["d7f81c2e:3", 0]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "VAE Encode"
+    }
+  },
+  "d7f81c2e:119": {
+    "inputs": {
+      "image": ["107", 0]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Get Image Size"
+    }
+  }
+}

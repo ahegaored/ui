@@ -1,0 +1,162 @@
+{
+  "101": {
+    "inputs": {
+      "images": ["8543ede5:12", 0]
+    },
+    "class_type": "PreviewImage",
+    "_meta": {
+      "title": "Preview Image"
+    }
+  },
+  "8543ede5:3": {
+    "inputs": {
+      "vae_name": "ahegao_red_t2i_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "8543ede5:9": {
+    "inputs": {
+      "conditioning": ["8543ede5:8", 0]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Conditioning Zero Out"
+    }
+  },
+  "8543ede5:8": {
+    "inputs": {
+      "text": "== style ==\nStylized 3D action-adventure game artwork with exaggerated shapes, sculpted geometry, hand-painted textures, and simplified material shading.\n\n== character ==\n24-year-old game heroine with tan skin, angular facial features, expressive brown eyes, and chunky sculpted brown-to-caramel hair. Bold silhouette and a confident expression.\n\n== outfit ==\nFitted opaque off-white scoop-neck tank top, dark shorts, rugged boots, stud earrings, and a gold bracelet.\n\n== pose ==\nStanding casually, applying pink lip gloss with a small wand in one hand while holding a compact mirror in the other. Lips slightly parted, gaze focused on her reflection.\n\n== environment ==\nAn overgrown fortress courtyard at night, with cracked stone paving, ruined arches, creeping vines, and drifting mist. Cool moonlight and flickering torches create deep shadows and sharp highlights.\n\n== framing ==\nMedium three-quarter shot, eye-level virtual camera, composed as an in-game character showcase.",
+      "clip": ["8543ede5:108", 1]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (Prompt)"
+    }
+  },
+  "8543ede5:10": {
+    "inputs": {
+      "width": ["8543ede5:103", 0],
+      "height": ["8543ede5:103", 1],
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Empty Latent Image"
+    }
+  },
+  "8543ede5:12": {
+    "inputs": {
+      "samples": ["8543ede5:11", 0],
+      "vae": ["8543ede5:3", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "8543ede5:11": {
+    "inputs": {
+      "seed": 465945773740152,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["8543ede5:108", 0],
+      "positive": ["8543ede5:8", 0],
+      "negative": ["8543ede5:9", 0],
+      "latent_image": ["8543ede5:10", 0]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "8543ede5:1": {
+    "inputs": {
+      "unet_name": "ahegao_red_t2i_unet.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Diffusion Model"
+    }
+  },
+  "8543ede5:2": {
+    "inputs": {
+      "clip_name": "ahegao_red_t2i_text_encoder.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "8543ede5:103": {
+    "inputs": {
+      "aspect_ratio": "9:16 (Portrait Widescreen)",
+      "megapixels": 2,
+      "multiple": 8
+    },
+    "class_type": "ResolutionSelector",
+    "_meta": {
+      "title": "Resolution Selector"
+    }
+  },
+  "8543ede5:108": {
+    "inputs": {
+      "model": ["8543ede5:1", 0],
+      "clip": ["8543ede5:2", 0],
+      "lora_stack": ["8543ede5:112", 0]
+    },
+    "class_type": "CR Apply LoRA Stack",
+    "_meta": {
+      "title": "Apply LoRA Stack"
+    }
+  },
+  "8543ede5:111": {
+    "inputs": {
+      "switch_1": "On",
+      "lora_name_1": "ahegao_red_t2i_lora_1.safetensors",
+      "model_weight_1": 1,
+      "clip_weight_1": 1,
+      "switch_2": "On",
+      "lora_name_2": "ahegao_red_t2i_lora_2.safetensors",
+      "model_weight_2": 1,
+      "clip_weight_2": 1,
+      "switch_3": "On",
+      "lora_name_3": "ahegao_red_t2i_lora_3.safetensors",
+      "model_weight_3": 1,
+      "clip_weight_3": 1
+    },
+    "class_type": "CR LoRA Stack",
+    "_meta": {
+      "title": ""
+    }
+  },
+  "8543ede5:112": {
+    "inputs": {
+      "switch_1": "On",
+      "lora_name_1": "ahegao_red_t2i_lora_4.safetensors",
+      "model_weight_1": 0.1,
+      "clip_weight_1": 0.1,
+      "switch_2": "Off",
+      "lora_name_2": "None",
+      "model_weight_2": 0,
+      "clip_weight_2": 0,
+      "switch_3": "Off",
+      "lora_name_3": "None",
+      "model_weight_3": 0,
+      "clip_weight_3": 0,
+      "lora_stack": ["8543ede5:111", 0]
+    },
+    "class_type": "CR LoRA Stack",
+    "_meta": {
+      "title": ""
+    }
+  }
+}

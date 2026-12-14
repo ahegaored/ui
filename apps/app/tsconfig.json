@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@libs/shared/jobs.types": ["../../libs/shared/src/types/jobs.types.ts"],
+      "@libs/types/job-names": ["../../libs/types/src/job-names.ts"],
+      "@libs/types": ["../../libs/types/src"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

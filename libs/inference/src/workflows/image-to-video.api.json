@@ -1,0 +1,309 @@
+{
+  "101": {
+    "inputs": {
+      "filename_prefix": "video/ComfyUI",
+      "format": "mp4",
+      "format.codec": "auto",
+      "codec": "auto",
+      "video": ["7f3a9c21:24", 0]
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "Save Video"
+    }
+  },
+  "107": {
+    "inputs": {
+      "image": "default.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Image"
+    }
+  },
+  "7f3a9c21:2": {
+    "inputs": {
+      "unet_name": "ahegao_red_i2v_unet.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Video Model"
+    }
+  },
+  "7f3a9c21:7": {
+    "inputs": {
+      "clip_name": "ahegao_red_i2v_text_encoder.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Text Encoder"
+    }
+  },
+  "7f3a9c21:8": {
+    "inputs": {
+      "vae_name": "ahegao_red_i2v_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Video VAE"
+    }
+  },
+  "7f3a9c21:9": {
+    "inputs": {
+      "vae_name": "ahegao_red_i2v_audio_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Audio VAE"
+    }
+  },
+  "7f3a9c21:3": {
+    "inputs": {
+      "sage_attention": "auto",
+      "allow_compile": false,
+      "model": ["7f3a9c21:2", 0]
+    },
+    "class_type": "PathchSageAttentionKJ",
+    "_meta": {
+      "title": "Attention Patch (Speed)"
+    }
+  },
+  "7f3a9c21:4": {
+    "inputs": {
+      "model": ["7f3a9c21:3", 0]
+    },
+    "class_type": "MiniMaxH3MemoryEfficientSageAttentionPatch",
+    "_meta": {
+      "title": "Attention Patch (VRAM)"
+    }
+  },
+  "7f3a9c21:5": {
+    "inputs": {
+      "lora_name": "ahegao_red_i2v_lora_1.safetensors",
+      "strength_model": 1,
+      "model": ["7f3a9c21:4", 0]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Acceleration LoRA"
+    }
+  },
+  "7f3a9c21:6": {
+    "inputs": {
+      "lora_name": "ahegao_red_i2v_lora_2.safetensors",
+      "strength_model": 1,
+      "model": ["7f3a9c21:5", 0]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Motion LoRA"
+    }
+  },
+  "7f3a9c21:10": {
+    "inputs": {
+      "switch_1": "Off",
+      "lora_name_1": "None",
+      "model_weight_1": 1,
+      "clip_weight_1": 1,
+      "switch_2": "Off",
+      "lora_name_2": "None",
+      "model_weight_2": 1,
+      "clip_weight_2": 1,
+      "switch_3": "Off",
+      "lora_name_3": "None",
+      "model_weight_3": 1,
+      "clip_weight_3": 1
+    },
+    "class_type": "CR LoRA Stack",
+    "_meta": {
+      "title": ""
+    }
+  },
+  "7f3a9c21:11": {
+    "inputs": {
+      "model": ["7f3a9c21:6", 0],
+      "clip": ["7f3a9c21:7", 0],
+      "lora_stack": ["7f3a9c21:10", 0]
+    },
+    "class_type": "CR Apply LoRA Stack",
+    "_meta": {
+      "title": "Apply Extra LoRAs"
+    }
+  },
+  "7f3a9c21:12": {
+    "inputs": {
+      "shift_video": 12,
+      "shift_audio": 9,
+      "model": ["7f3a9c21:11", 0]
+    },
+    "class_type": "MiniMaxH3SigmaShift",
+    "_meta": {
+      "title": "Sampling Schedule"
+    }
+  },
+  "7f3a9c21:20": {
+    "inputs": {
+      "upscale_method": "nearest-exact",
+      "megapixels": 1,
+      "resolution_steps": 32,
+      "image": ["107", 0]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Canvas Fit"
+    }
+  },
+  "7f3a9c21:21": {
+    "inputs": {
+      "image": ["7f3a9c21:20", 0]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Canvas Size"
+    }
+  },
+  "7f3a9c21:26": {
+    "inputs": {
+      "value": 24
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Frame Rate"
+    }
+  },
+  "7f3a9c21:27": {
+    "inputs": {
+      "expression": "a",
+      "values.a": ["7f3a9c21:26", 0]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Frame Rate Output"
+    }
+  },
+  "7f3a9c21:25": {
+    "inputs": {
+      "value": 5
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Duration"
+    }
+  },
+  "7f3a9c21:19": {
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": ["7f3a9c21:25", 0]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "Clip Length Calc"
+    }
+  },
+  "7f3a9c21:13": {
+    "inputs": {
+      "prompt": "Animate the stylized 3D game heroine applying pink lip gloss while holding a compact mirror. She glides the wand across her lips, presses them together, then tilts her head, gives her reflection a playful smile, and strikes a confident pose. Add expressive facial animation, a subtle hip shift, and gentle hair movement. Preserve her original design, outfit, environment, lighting, framing, and 3D game art style.",
+      "width": ["7f3a9c21:21", 0],
+      "height": ["7f3a9c21:21", 1],
+      "length": ["7f3a9c21:19", 1],
+      "clip": ["7f3a9c21:7", 0],
+      "vae": ["7f3a9c21:8", 0],
+      "first_frame": ["107", 0]
+    },
+    "class_type": "MiniMaxH3ImageToVideo",
+    "_meta": {
+      "title": "Scene Composer"
+    }
+  },
+  "7f3a9c21:17": {
+    "inputs": {
+      "noise_seed": 1074702447682662
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "7f3a9c21:14": {
+    "inputs": {
+      "model": ["7f3a9c21:12", 0],
+      "conditioning": ["7f3a9c21:13", 0]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "Guider"
+    }
+  },
+  "7f3a9c21:15": {
+    "inputs": {
+      "sampler_name": "er_sde"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "Sampler"
+    }
+  },
+  "7f3a9c21:16": {
+    "inputs": {
+      "scheduler": "simple",
+      "steps": 8,
+      "denoise": 1,
+      "model": ["7f3a9c21:12", 0]
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "Scheduler"
+    }
+  },
+  "7f3a9c21:18": {
+    "inputs": {
+      "noise": ["7f3a9c21:17", 0],
+      "guider": ["7f3a9c21:14", 0],
+      "sampler": ["7f3a9c21:15", 0],
+      "sigmas": ["7f3a9c21:16", 0],
+      "latent_image": ["7f3a9c21:13", 1]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "Sampling"
+    }
+  },
+  "7f3a9c21:22": {
+    "inputs": {
+      "samples": ["7f3a9c21:18", 0],
+      "vae": ["7f3a9c21:8", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Video Decode"
+    }
+  },
+  "7f3a9c21:23": {
+    "inputs": {
+      "samples": ["7f3a9c21:18", 0],
+      "vae": ["7f3a9c21:9", 0]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "Audio Decode"
+    }
+  },
+  "7f3a9c21:24": {
+    "inputs": {
+      "fps": ["7f3a9c21:27", 0],
+      "bit_depth": 8,
+      "color_space": "sRGB",
+      "chroma_subsampling": "auto",
+      "codec": "none",
+      "images": ["7f3a9c21:22", 0],
+      "audio": ["7f3a9c21:23", 0]
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "Assemble Video"
+    }
+  }
+}

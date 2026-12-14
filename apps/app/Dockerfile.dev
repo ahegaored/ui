@@ -1,0 +1,24 @@
+FROM node:24.10.0-bookworm-slim
+
+WORKDIR /app
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/app/package.json apps/app/
+COPY apps/worker/package.json apps/worker/
+COPY libs/types/package.json libs/types/
+COPY libs/shared/package.json libs/shared/
+COPY libs/storage/package.json libs/storage/
+COPY libs/compression/package.json libs/compression/
+COPY libs/queue/package.json libs/queue/
+COPY libs/ai/package.json libs/ai/
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+COPY . .
+
+EXPOSE 5173
+HEALTHCHECK --interval=5s --timeout=3s --start-period=15s --retries=12 CMD node -e "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["pnpm", "--filter", "app", "run", "dev"]

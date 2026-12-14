@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "node16",
+    "moduleResolution": "node16",
+    "strict": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "paths": {
+      "@libs/compression": ["./libs/compression/src"],
+      "@libs/types": ["./libs/types/src"],
+      "@libs/shared": ["./libs/shared/src"],
+      "@libs/storage": ["./libs/storage/src"],
+      "@libs/ai": ["./libs/ai/src"],
+      "@libs/queue": ["./libs/queue/src"],
+      "@libs/inference": ["./libs/inference/src"]
+    },
+    "useUnknownInCatchVariables": false
+  }
+}

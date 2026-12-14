@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - libs/*
+allowBuilds:
+  "@scarf/scarf": false
+  sharp: false
+  msgpackr-extract: true
+  esbuild: true
+  "@nestjs/core": true
+saveExact: true
+verifyDepsBeforeRun: false
+
+overrides:
+  "esbuild@<0.24.3": ^0.25.12
+  "asciify-image>request": npm:@cypress/request@4.0.1
+  "@nestjs/cli>minimatch": ^11.0.12
+  "css-what@<8.1.0": ^8.1.0
