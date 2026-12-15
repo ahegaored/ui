@@ -1,8 +1,5 @@
 name: Publish Image
 
-# Every push to main cuts a patch release: bump package.json, commit, tag
-# vX.Y.Z, push both, publish the stack, and create a GitHub release.
-
 on:
   push:
     branches: [main]
@@ -136,8 +133,5 @@ jobs:
           if gh release view "${tag}" >/dev/null 2>&1; then
             echo "Release ${tag} already exists."
           else
-            # --verify-tag resolves the tag via GraphQL, which can miss a
-            # freshly pushed tag; --target anchors it to the release commit
-            # instead, and is ignored when the tag already exists.
             gh release create "${tag}" --target "${SHA}" --generate-notes
           fi

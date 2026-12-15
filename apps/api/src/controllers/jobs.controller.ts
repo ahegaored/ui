@@ -184,7 +184,6 @@ export class JobsController {
       throw new NotFoundException(`Job "${id}" does not exist`);
     }
 
-    // Active queue entries can't be removed; their row is gone either way.
     await this.queueService.remove(job.queue_job_id).catch(() => undefined);
 
     const prefix = `generations/${job.id}/`;
@@ -208,7 +207,6 @@ export class JobsController {
       );
     }
 
-    // The job goes first: its file_id foreign key blocks deleting files.
     await this.jobsService.delete(job.id);
     await this.filesService.deleteMany(
       like(schema.filesTable.url, `${prefix}%`),

@@ -6,10 +6,6 @@ set -a
 . ./.env
 set +a
 
-# The ComfyUI service runs only where a GPU actually renders: enable the gpu
-# profile when the host has nvidia-smi and Docker has the nvidia runtime,
-# otherwise leave the profile off. Exported for every compose call below, and
-# the script execs the final compose up itself so the profile survives.
 if command -v nvidia-smi >/dev/null 2>&1 \
 	&& docker info 2>/dev/null | grep -q nvidia; then
 	export COMPOSE_PROFILES=gpu

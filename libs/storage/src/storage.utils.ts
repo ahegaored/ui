@@ -26,7 +26,6 @@ export async function getVideoDimensions(
   const directory = await mkdtemp(join(tmpdir(), 'media-'));
 
   try {
-    // MP4 metadata can follow the video data, so ffprobe needs a seekable input.
     const path = join(directory, 'media');
     await writeFile(path, buffer);
     const { stdout } = await execFileAsync(

@@ -63,8 +63,6 @@ export function GalleryScreen() {
     }
   }, [isListed, localTiles.length, submissions.length]);
 
-  // The document is the scroller, so the mobile URL bar can collapse and
-  // grow the dynamic viewport.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;

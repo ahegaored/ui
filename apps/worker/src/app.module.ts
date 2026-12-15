@@ -6,7 +6,6 @@ import { WorkerModule } from './worker/worker.module';
 
 @Module({
   imports: [
-    // Config
     ConfigModule.forRoot({
       validate: (values: Record<string, unknown>) => {
         try {
@@ -19,7 +18,6 @@ import { WorkerModule } from './worker/worker.module';
       isGlobal: true,
     }),
 
-    // Worker
     WorkerModule,
   ],
 })

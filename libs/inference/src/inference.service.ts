@@ -157,7 +157,6 @@ export class InferenceService {
   }
 
   private async view(file: ComfyUIOutputFile): Promise<Buffer> {
-    // The SDK's getImage helper neither escapes the query nor checks the status.
     const query = new URLSearchParams({
       filename: file.filename,
       subfolder: file.subfolder ?? '',

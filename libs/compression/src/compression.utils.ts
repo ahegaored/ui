@@ -36,7 +36,6 @@ async function extractVideoFrame(buffer: Buffer): Promise<Buffer> {
   const directory = await mkdtemp(join(tmpdir(), 'media-'));
 
   try {
-    // MP4 metadata can follow the video data, so ffmpeg needs a seekable input.
     const input = join(directory, 'media');
     const output = join(directory, 'frame.png');
     await writeFile(input, buffer);

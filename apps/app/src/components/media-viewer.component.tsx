@@ -77,7 +77,6 @@ export function MediaViewer({
   function close() {
     if (closing.current) return;
     closing.current = true;
-    // The element keeps rendering through the fade-out; silence it immediately.
     if (videoRef.current) videoRef.current.muted = true;
     const rect = triggerRef.current?.getBoundingClientRect();
     if (reducedMotion || !rect) {
@@ -237,7 +236,6 @@ function VideoPreview({
   const ref = useRef<HTMLVideoElement>(null);
   const { blurred } = useBlur();
 
-  // Offscreen tiles stay paused so a gallery of clips doesn't decode all at once.
   useEffect(() => {
     const video = ref.current;
     if (!video) return;

@@ -12,7 +12,6 @@ import { InferenceService } from './inference.service';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const url = config.getOrThrow<string>('WORKER_COMFYUI_URL');
-        // The SDK appends paths with a leading slash.
         return new ComfyApi(url.replace(/\/+$/, ''));
       },
     },
