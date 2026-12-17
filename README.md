@@ -34,6 +34,20 @@ docker compose --env-file .env -f oci://ghcr.io/ahegaored/ui:latest up -d --wait
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+### Generation performance
+
+The image workflows target 16 GB of VRAM. Video and mixed workloads target 32 GB. The worker submits one generation at a time. Regenerating an unchanged job reuses its saved rendered prompt with a fresh seed.
+
+Text-to-image uses eight Krea Turbo steps. Image edits use a single reference and scale large inputs to about 2 megapixels, rounded to a 16-pixel grid. Video uses the four-step Ref2V adapter and keeps the five-second duration and audio.
+
+To measure the workflow graphs from this checkout, use an idle development worker with a video-capable pod.
+
+```sh
+docker compose exec -T worker node --input-type=module < scripts/generation.benchmark.mjs
+```
+
+This consumes GPU time. It runs two fixed seeds per workflow and uses the first generated still as the source for both edits and videos. It writes a benchmark input and video outputs on ComfyUI without adding gallery jobs. Run times exclude prompt rewriting and storage. The first run can include initialization. Device memory samples include cached weights and other processes, and may miss short peaks.
+
 ---
 
 ## Disclaimer

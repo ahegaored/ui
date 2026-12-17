@@ -5,27 +5,74 @@ import {
   ClapperboardIcon,
   CopyIcon,
   PencilIcon,
+  RotateCwIcon,
   Trash2Icon,
   TriangleAlertIcon,
 } from 'lucide-react';
 
 import { api } from '@/api/api';
-import type { JobWithRelationsDto } from '@libs/types';
+import { ASPECT_RATIOS, QUALITIES } from '@libs/types/job-names';
+import type {
+  CreateTextToImageJobDto,
+  CreateImageToImageJobDto,
+  JobWithRelationsDto,
+} from '@libs/types';
 import { MediaViewer } from '@/components/media-viewer.component';
 import { GenerationStatus } from '@/components/generation-status.component';
 import { Button } from '@/components/ui/button';
 import type { GenerationSource } from '@/components/generation-prompt.component';
 
+export type GenerationInput =
+  | ({ type: 'TEXT_TO_IMAGE' } & CreateTextToImageJobDto)
+  | ({
+      type: 'IMAGE_TO_IMAGE' | 'IMAGE_TO_VIDEO';
+      sourceDimensions?: Pick<GenerationSource, 'width' | 'height'>;
+    } & CreateImageToImageJobDto);
+
+function savedInput(job: JobWithRelationsDto): GenerationInput | undefined {
+  const metadata = job.metadata as {
+    original_prompt?: string;
+    aspect_ratio?: string;
+    quality?: string;
+  } | null;
+  const prompt = metadata?.original_prompt;
+  if (typeof prompt !== 'string' || !prompt.trim()) return;
+  if (job.type === 'TEXT_TO_IMAGE') {
+    const aspect_ratio = ASPECT_RATIOS.find(
+      (value) => value === metadata?.aspect_ratio,
+    );
+    const quality = QUALITIES.find((value) => value === metadata?.quality);
+    if (aspect_ratio && quality)
+      return {
+        type: job.type,
+        prompt,
+        aspect_ratio,
+        quality,
+        regenerate_from_id: job.id,
+      };
+  } else if (job.source_file_id) {
+    return {
+      type: job.type,
+      prompt,
+      source_file_id: job.source_file_id,
+      regenerate_from_id: job.id,
+      sourceDimensions: job.source_file ?? undefined,
+    };
+  }
+}
+
 export function GenerationTile({
   job,
   onSelectSource,
   onRemove,
+  onRegenerate,
   sourceDimensions,
 }: {
   job: JobWithRelationsDto;
   sourceDimensions?: Pick<GenerationSource, 'width' | 'height'>;
   onSelectSource: (source: GenerationSource) => void;
   onRemove: () => void;
+  onRegenerate: (input: GenerationInput) => void;
 }) {
   const [copyStatus, setCopyStatus] = useState('');
   useEffect(() => {
@@ -34,6 +81,7 @@ export function GenerationTile({
     return () => window.clearTimeout(timeout);
   }, [copyStatus]);
 
+  const input = savedInput(job);
   const { file, source_file } = job;
   const hasMedia = job.status === 'successful' && Boolean(file?.url);
   const metadata = job.metadata as {
@@ -58,7 +106,10 @@ export function GenerationTile({
       ? { id: file.id, previewSrc, width: file.width, height: file.height }
       : undefined;
   const onMedia = hasMedia || job.status === 'failed';
+  const overlayClassName =
+    'opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 [@media(hover:none)]:opacity-100 motion-safe:transition-opacity';
   const footerClassName = cn(
+    overlayClassName,
     'pointer-events-none absolute inset-x-0 bottom-0 flex justify-end p-[0.45rem]',
     hasMedia
       ? 'bg-linear-to-b from-transparent to-black/80 pt-6 text-white'
@@ -97,6 +148,22 @@ export function GenerationTile({
             File unavailable.
           </p>
         </div>
+      )}
+      {input && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Regenerate"
+          title="Regenerate"
+          className={cn(
+            overlayClassName,
+            'absolute top-2 right-2 cursor-pointer rounded-full bg-black/50 text-white backdrop-blur-md hover:bg-black/70 hover:text-white',
+          )}
+          onClick={() => onRegenerate(input)}
+        >
+          <RotateCwIcon />
+        </Button>
       )}
       <div className={footerClassName}>
         <div className="pointer-events-auto flex gap-0.5">

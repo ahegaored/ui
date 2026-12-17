@@ -3,7 +3,12 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Job, JobsOptions, Queue } from 'bullmq';
 
-import { JobService } from '@libs/shared';
+import { eq } from 'drizzle-orm';
+import type {
+  CreateImageToImageJobDto,
+  CreateTextToImageJobDto,
+} from '@libs/types';
+import { JobService, schema } from '@libs/shared';
 import { type JobName, QUEUE } from './queue.constants';
 import { type JobMetadata, QueueName } from './queue.types';
 
@@ -15,6 +20,34 @@ export class QueueService {
     @InjectQueue(QUEUE) private readonly queue: Queue,
     private readonly jobsService: JobService,
   ) {}
+
+  async savedPrompt(
+    name: JobName,
+    input: CreateImageToImageJobDto | CreateTextToImageJobDto,
+  ): Promise<string | undefined> {
+    if (!input.regenerate_from_id) return;
+    const previous = await this.jobsService.find({
+      where: eq(schema.jobsTable.id, input.regenerate_from_id),
+    });
+    const data = previous?.metadata as JobMetadata | null;
+    if (
+      previous?.type !== name ||
+      !data ||
+      data.original_prompt !== input.prompt ||
+      typeof data.prompt !== 'string' ||
+      !data.prompt.trim()
+    )
+      return;
+    if ('source_file_id' in input) {
+      if (previous.source_file_id !== input.source_file_id) return;
+    } else if (
+      !('quality' in data) ||
+      data.quality !== input.quality ||
+      data.aspect_ratio !== input.aspect_ratio
+    )
+      return;
+    return data.prompt;
+  }
 
   async addJob<T extends JobMetadata = never>(
     queueName: QueueName,

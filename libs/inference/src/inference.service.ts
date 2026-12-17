@@ -34,11 +34,11 @@ export class InferenceService {
 
   constructor(@Inject(COMFYUI_CLIENT_KEY) private readonly client: ComfyApi) {}
 
-  async generate(input: {
+  async submitGeneration(input: {
     type: GenerationJobType;
     metadata: JobMetadata;
     source?: GenerationSource;
-  }): Promise<GeneratedFile[]> {
+  }): Promise<string> {
     const sourceFilename = input.source
       ? await this.uploadImage(
           input.source.buffer,
@@ -53,8 +53,14 @@ export class InferenceService {
       sourceFilename,
     );
 
-    const promptId = await this.submit(workflow);
-    const outputs = await this.awaitCompletion(promptId, input.type);
+    return this.submit(workflow);
+  }
+
+  async waitForGeneration(
+    promptId: string,
+    type: GenerationJobType,
+  ): Promise<GeneratedFile[]> {
+    const outputs = await this.awaitCompletion(promptId, type);
 
     const files = await this.collectOutputs(outputs);
     this.logger.log(`Generation ${promptId} produced ${files.length} file(s)`);
@@ -177,7 +183,7 @@ export class InferenceService {
   ): Promise<Record<string, unknown>> {
     const deadline = Date.now() + GENERATION_TIMEOUT_MS;
 
-    while (Date.now() < deadline) {
+    while (true) {
       const entry = await this.history(promptId);
 
       if (entry?.status.status_str === 'error') {
@@ -189,7 +195,9 @@ export class InferenceService {
       }
       if (entry?.status.completed) return entry.outputs;
 
-      await sleep(GENERATION_POLL_INTERVAL_MS);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      await sleep(Math.min(remaining, GENERATION_POLL_INTERVAL_MS));
     }
 
     throw new Error(

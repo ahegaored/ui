@@ -4,7 +4,6 @@
       "filename_prefix": "video/ComfyUI",
       "format": "mp4",
       "format.codec": "auto",
-      "codec": "auto",
       "video": ["7f3a9c21:24", 0]
     },
     "class_type": "SaveVideo",
@@ -249,7 +248,7 @@
   "7f3a9c21:16": {
     "inputs": {
       "scheduler": "simple",
-      "steps": 8,
+      "steps": 4,
       "denoise": 1,
       "model": ["7f3a9c21:12", 0]
     },
@@ -295,9 +294,6 @@
     "inputs": {
       "fps": ["7f3a9c21:27", 0],
       "bit_depth": 8,
-      "color_space": "sRGB",
-      "chroma_subsampling": "auto",
-      "codec": "none",
       "images": ["7f3a9c21:22", 0],
       "audio": ["7f3a9c21:23", 0]
     },

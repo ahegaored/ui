@@ -25,7 +25,9 @@ export class WorkerService extends WorkerHost {
     super();
   }
 
-  async process(job: Job<JobMetadata>): Promise<void> {
+  async process(
+    job: Job<JobMetadata & { comfyPromptId?: string }>,
+  ): Promise<void> {
     this.logger.verbose(`${job.name}: processing job`);
 
     try {
@@ -59,55 +61,65 @@ export class WorkerService extends WorkerHost {
           }
 
           try {
-            let source: GenerationSource | undefined;
-            if (type !== JobName.TEXT_TO_IMAGE) {
-              const sourceFileId = record.source_file_id;
-              if (!sourceFileId) {
-                throw new InternalServerErrorException(
-                  `${type} generation requires a source image`,
-                );
+            if (record.file_id) return;
+            let promptId = job.data.comfyPromptId;
+            if (!promptId) {
+              let source: GenerationSource | undefined;
+              if (type !== JobName.TEXT_TO_IMAGE) {
+                const sourceFileId = record.source_file_id;
+                if (!sourceFileId) {
+                  throw new InternalServerErrorException(
+                    `${type} generation requires a source image`,
+                  );
+                }
+
+                const file = await this.filesService.find({
+                  where: eq(schema.filesTable.id, sourceFileId),
+                });
+
+                if (!file?.url) {
+                  throw new InternalServerErrorException(
+                    `Source file "${sourceFileId}" does not exist`,
+                  );
+                }
+
+                const extensions: Record<string, string> = {
+                  'image/png': 'png',
+                  'image/jpeg': 'jpg',
+                  'image/webp': 'webp',
+                  'image/gif': 'gif',
+                  'image/heic': 'heic',
+                };
+
+                if (
+                  !file.content_type ||
+                  !Object.hasOwn(extensions, file.content_type)
+                ) {
+                  throw new InternalServerErrorException(
+                    `Source file "${sourceFileId}" has invalid content type`,
+                  );
+                }
+
+                source = {
+                  buffer: await this.storageService.getObject(file.url),
+                  filename: `${file.id}.${extensions[file.content_type]}`,
+                  content_type: file.content_type,
+                };
               }
 
-              const file = await this.filesService.find({
-                where: eq(schema.filesTable.id, sourceFileId),
+              promptId = await this.inferenceService.submitGeneration({
+                type,
+                metadata: job.data,
+                source,
               });
 
-              if (!file?.url) {
-                throw new InternalServerErrorException(
-                  `Source file "${sourceFileId}" does not exist`,
-                );
-              }
-
-              const extensions: Record<string, string> = {
-                'image/png': 'png',
-                'image/jpeg': 'jpg',
-                'image/webp': 'webp',
-                'image/gif': 'gif',
-                'image/heic': 'heic',
-              };
-
-              if (
-                !file.content_type ||
-                !Object.hasOwn(extensions, file.content_type)
-              ) {
-                throw new InternalServerErrorException(
-                  `Source file "${sourceFileId}" has invalid content type`,
-                );
-              }
-
-              source = {
-                buffer: await this.storageService.getObject(file.url),
-                filename: `${file.id}.${extensions[file.content_type]}`,
-                content_type: file.content_type,
-              };
+              // BullMQ can reclaim a stalled job while ComfyUI is still rendering.
+              await job.updateData({ ...job.data, comfyPromptId: promptId });
             }
-
-            const generated = await this.inferenceService.generate({
+            const generated = await this.inferenceService.waitForGeneration(
+              promptId,
               type,
-              metadata: job.data,
-              source,
-            });
-
+            );
             if (generated.length === 0) {
               throw new InternalServerErrorException(
                 `Generation for job "${record.id}" produced no output files`,
@@ -138,7 +150,10 @@ export class WorkerService extends WorkerHost {
               firstFileId ??= storedFile.id;
             }
 
-            await this.jobsService.update(record.id, { file_id: firstFileId });
+            await this.jobsService.update(record.id, {
+              file_id: firstFileId,
+              error: null,
+            });
             this.logger.log(
               `${type}: job "${record.id}" generated ${generated.length} file(s)`,
             );

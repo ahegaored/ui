@@ -14,7 +14,10 @@ import {
   type GenerationPromptHandle,
   type GenerationSource,
 } from '@/components/generation-prompt.component';
-import { GenerationTile } from '@/components/generation-tile.component';
+import {
+  GenerationTile,
+  type GenerationInput,
+} from '@/components/generation-tile.component';
 import { MasonryItem } from '@/components/masonry-item.component';
 import { GenerationStatus } from '@/components/generation-status.component';
 import type { JobDto } from '@libs/types';
@@ -95,6 +98,58 @@ export function GalleryScreen() {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['jobs'] }),
   });
 
+  async function generate(input: GenerationInput) {
+    const submission: Submission = {
+      id: crypto.randomUUID(),
+      aspectRatio:
+        input.type === 'TEXT_TO_IMAGE'
+          ? input.aspect_ratio.split(' ')[0]?.replace(':', '/')
+          : undefined,
+      sourceDimensions:
+        input.type === 'TEXT_TO_IMAGE' ? undefined : input.sourceDimensions,
+    };
+    setSubmissions((current) => [submission, ...current]);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    const request = {
+      prompt: input.prompt,
+      request_id: submission.id,
+      regenerate_from_id: input.regenerate_from_id,
+    };
+    try {
+      let job: JobDto;
+      if (input.type === 'TEXT_TO_IMAGE') {
+        job = await createTextToImage.mutateAsync({
+          ...request,
+          aspect_ratio: input.aspect_ratio,
+          quality: input.quality,
+        });
+      } else {
+        const mutation =
+          input.type === 'IMAGE_TO_VIDEO'
+            ? createImageToVideo
+            : createImageToImage;
+        job = await mutation.mutateAsync({
+          ...request,
+          source_file_id: input.source_file_id,
+        });
+      }
+      setSubmissions((current) =>
+        current.map((entry) =>
+          entry.id === submission.id ? { ...entry, job } : entry,
+        ),
+      );
+    } catch {
+      setSubmissions((current) =>
+        current.map((entry) =>
+          entry.id === submission.id ? { ...entry, failed: true } : entry,
+        ),
+      );
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: ['jobs'] });
+    }
+  }
+
   function clearFileDrag() {
     fileDragDepth.current = 0;
     setIsDraggingImage(false);
@@ -159,6 +214,7 @@ export function GalleryScreen() {
                     <GenerationTile
                       job={job}
                       onSelectSource={setSource}
+                      onRegenerate={generate}
                       onRemove={() => remove.mutate(job.id)}
                       sourceDimensions={sourceDimensions}
                     />
@@ -197,6 +253,7 @@ export function GalleryScreen() {
                 <GenerationTile
                   job={job}
                   onSelectSource={setSource}
+                  onRegenerate={generate}
                   onRemove={() => remove.mutate(job.id)}
                 />
               </MasonryItem>
@@ -245,55 +302,21 @@ export function GalleryScreen() {
         source={source}
         onClearSource={() => setSource(undefined)}
         onAttachSource={setSource}
-        onGenerate={async (prompt, aspect_ratio, quality, mode) => {
-          const submission: Submission = {
-            id: crypto.randomUUID(),
-            aspectRatio: source
-              ? undefined
-              : aspect_ratio.split(' ')[0]?.replace(':', '/'),
-            sourceDimensions: source
-              ? { width: source.width, height: source.height }
-              : undefined,
-          };
-          setSubmissions((current) => [submission, ...current]);
-          window.scrollTo({ top: 0, behavior: 'instant' });
-
-          const request = { prompt, request_id: submission.id };
-          try {
-            let job: JobDto;
-            if (source && mode === 'image-to-video') {
-              job = await createImageToVideo.mutateAsync({
-                ...request,
-                source_file_id: source.id,
-              });
-            } else if (source) {
-              job = await createImageToImage.mutateAsync({
-                ...request,
-                source_file_id: source.id,
-              });
-            } else {
-              job = await createTextToImage.mutateAsync({
-                ...request,
-                aspect_ratio,
-                quality,
-              });
-            }
-
-            setSubmissions((current) =>
-              current.map((entry) =>
-                entry.id === submission.id ? { ...entry, job } : entry,
-              ),
-            );
-          } catch {
-            setSubmissions((current) =>
-              current.map((entry) =>
-                entry.id === submission.id ? { ...entry, failed: true } : entry,
-              ),
-            );
-          } finally {
-            void queryClient.invalidateQueries({ queryKey: ['jobs'] });
-          }
-        }}
+        onGenerate={(prompt, aspect_ratio, quality, mode) =>
+          generate(
+            source
+              ? {
+                  type:
+                    mode === 'image-to-video'
+                      ? 'IMAGE_TO_VIDEO'
+                      : 'IMAGE_TO_IMAGE',
+                  prompt,
+                  source_file_id: source.id,
+                  sourceDimensions: source,
+                }
+              : { type: 'TEXT_TO_IMAGE', prompt, aspect_ratio, quality },
+          )
+        }
       />
     </main>
   );

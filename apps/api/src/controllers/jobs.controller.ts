@@ -53,7 +53,9 @@ export class JobsController {
   @Post('text-to-image')
   @SerializeWith(JobDto)
   async createTextToImage(@Body() dto: CreateTextToImageJobDto): Promise<Job> {
-    const prompt = await this.promptService.writeImagePrompt(dto.prompt);
+    const prompt =
+      (await this.queueService.savedPrompt(JobName.TEXT_TO_IMAGE, dto)) ??
+      (await this.promptService.writeImagePrompt(dto.prompt));
     const queued = await this.queueService.addJob<TextToImageMetadata>(
       QUEUE as QueueName,
       JobName.TEXT_TO_IMAGE,
@@ -103,10 +105,12 @@ export class JobsController {
       | null
       | undefined;
 
-    const prompt = await this.promptService.writeImageEditPrompt(
-      dto.prompt,
-      sourceMetadata?.prompt,
-    );
+    const prompt =
+      (await this.queueService.savedPrompt(JobName.IMAGE_TO_IMAGE, dto)) ??
+      (await this.promptService.writeImageEditPrompt(
+        dto.prompt,
+        sourceMetadata?.prompt,
+      ));
 
     const queued = await this.queueService.addJob<ImageToImageMetadata>(
       QUEUE as QueueName,
@@ -147,7 +151,9 @@ export class JobsController {
       );
     }
 
-    const prompt = await this.promptService.writeVideoPrompt(dto.prompt);
+    const prompt =
+      (await this.queueService.savedPrompt(JobName.IMAGE_TO_VIDEO, dto)) ??
+      (await this.promptService.writeVideoPrompt(dto.prompt));
     const queued = await this.queueService.addJob<ImageToVideoMetadata>(
       QUEUE as QueueName,
       JobName.IMAGE_TO_VIDEO,

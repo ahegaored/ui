@@ -104,6 +104,11 @@ export class CreateTextToImageJobDto {
   @IsUUID()
   request_id?: string;
 
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  regenerate_from_id?: string;
+
   @ApiProperty({ maxLength: 6000 })
   @IsString()
   @MaxLength(6000)
@@ -124,6 +129,11 @@ export class CreateImageToImageJobDto {
   @IsOptional()
   @IsUUID()
   request_id?: string;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  regenerate_from_id?: string;
 
   @ApiProperty({ maxLength: 6000 })
   @IsString()

@@ -28,7 +28,7 @@
   },
   "d7f81c2e:9": {
     "inputs": {
-      "conditioning": ["d7f81c2e:116", 0]
+      "conditioning": ["d7f81c2e:8", 0]
     },
     "class_type": "ConditioningZeroOut",
     "_meta": {
@@ -38,11 +38,10 @@
   "d7f81c2e:8": {
     "inputs": {
       "prompt": "",
-      "grounding_px": 1024,
+      "grounding_px": 768,
       "system_prompt": "",
       "clip": ["d7f81c2e:108", 1],
-      "image": ["107", 0],
-      "image_b": ["107", 0]
+      "image": ["d7f81c2e:122", 0]
     },
     "class_type": "Krea2EditGroundedEncode",
     "_meta": {
@@ -176,36 +175,18 @@
     "inputs": {
       "ref_boost": 1,
       "ref_boost_a": 1,
-      "fit_mode": "fit",
+      "fit_mode": "crop (legacy)",
       "model": ["d7f81c2e:114", 0],
-      "source_latent": ["d7f81c2e:117", 0],
-      "vae": ["d7f81c2e:3", 0],
-      "source_image": ["107", 0],
-      "source_image_b": ["107", 0],
-      "target_latent": ["d7f81c2e:10", 0]
+      "source_latent": ["d7f81c2e:117", 0]
     },
     "class_type": "Krea2EditModelPatch",
     "_meta": {
       "title": ""
     }
   },
-  "d7f81c2e:116": {
-    "inputs": {
-      "prompt": "",
-      "grounding_px": 1024,
-      "system_prompt": "",
-      "clip": ["d7f81c2e:108", 1],
-      "image": ["107", 0],
-      "image_b": ["107", 0]
-    },
-    "class_type": "Krea2EditGroundedEncode",
-    "_meta": {
-      "title": "Negative Grounded Encode"
-    }
-  },
   "d7f81c2e:117": {
     "inputs": {
-      "pixels": ["107", 0],
+      "pixels": ["d7f81c2e:122", 0],
       "vae": ["d7f81c2e:3", 0]
     },
     "class_type": "VAEEncode",
@@ -215,11 +196,34 @@
   },
   "d7f81c2e:119": {
     "inputs": {
-      "image": ["107", 0]
+      "image": ["d7f81c2e:122", 0]
     },
     "class_type": "GetImageSize",
     "_meta": {
       "title": "Get Image Size"
+    }
+  },
+  "d7f81c2e:120": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": ["107", 0]
+    }
+  },
+  "d7f81c2e:121": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "min(2, a * b / 1048576)",
+      "values.a": ["d7f81c2e:120", 0],
+      "values.b": ["d7f81c2e:120", 1]
+    }
+  },
+  "d7f81c2e:122": {
+    "class_type": "ImageScaleToTotalPixels",
+    "inputs": {
+      "image": ["107", 0],
+      "upscale_method": "area",
+      "megapixels": ["d7f81c2e:121", 0],
+      "resolution_steps": 16
     }
   }
 }

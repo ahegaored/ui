@@ -4,7 +4,7 @@ import imageToVideoWorkflow from './workflows/image-to-video.api.json';
 import textToImageWorkflow from './workflows/text-to-image.api.json';
 
 export const COMFYUI_CLIENT_KEY = Symbol('COMFYUI_CLIENT');
-export const GENERATION_TIMEOUT_MS = 15 * 60_000;
+export const GENERATION_TIMEOUT_MS = 60 * 60_000;
 export const GENERATION_POLL_INTERVAL_MS = 2_000;
 export const IMAGE_UPLOAD_ATTEMPTS = 4;
 export const IMAGE_UPLOAD_RETRY_DELAY_MS = 2_000;
