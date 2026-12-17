@@ -35,6 +35,7 @@ export const jobsTable = pgTable('jobs', {
   status: jobStatus().notNull().default('queued'),
   metadata: jsonb(),
   error: text(),
+  started_at: timestamp(),
   finished_at: timestamp(),
 });
 

@@ -124,7 +124,7 @@ export function GenerationTile({
   return (
     <article
       aria-label={prompt || 'Generation'}
-      className="group relative w-full overflow-hidden rounded-[8px] bg-muted"
+      className="@container group relative w-full overflow-hidden rounded-[8px] bg-muted"
       style={{ aspectRatio }}
     >
       {job.status === 'successful' && file?.url ? (
@@ -140,7 +140,12 @@ export function GenerationTile({
           className="size-full object-contain"
         />
       ) : job.status === 'queued' || job.status === 'failed' ? (
-        <GenerationStatus status={job.status} />
+        <GenerationStatus
+          job={job}
+          status={
+            job.status === 'queued' && job.started_at ? 'running' : job.status
+          }
+        />
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
           <TriangleAlertIcon size={20} aria-hidden="true" />
@@ -148,6 +153,9 @@ export function GenerationTile({
             File unavailable.
           </p>
         </div>
+      )}
+      {job.status === 'successful' && (
+        <GenerationStatus status="successful" job={job} />
       )}
       {input && (
         <Button

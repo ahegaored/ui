@@ -58,6 +58,13 @@ export class JobDto {
   @ValidateIf((_, value) => value !== null)
   @Type(() => Date)
   @IsDate()
+  started_at!: Date | null;
+
+  @Expose()
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  @ValidateIf((_, value) => value !== null)
+  @Type(() => Date)
+  @IsDate()
   finished_at!: Date | null;
 
   @Expose()

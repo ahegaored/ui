@@ -4,7 +4,7 @@ import {
   QueueEventsListener,
 } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, gt, isNull, or } from 'drizzle-orm';
 
 import { QUEUE } from '@libs/queue';
 import { JobService, schema } from '@libs/shared';
@@ -15,6 +15,23 @@ export class JobOutcomeListener extends QueueEventsHost {
 
   constructor(private readonly jobsService: JobService) {
     super();
+  }
+
+  @OnQueueEvent('active')
+  async active({ jobId }: { jobId: string }, eventId: string): Promise<void> {
+    const startedAt = new Date(Number(eventId.split('-')[0]));
+    const jobs = schema.jobsTable;
+    try {
+      await this.jobsService.updateMany(
+        { started_at: startedAt },
+        and(
+          eq(jobs.queue_job_id, jobId),
+          or(isNull(jobs.started_at), gt(jobs.started_at, startedAt)),
+        ),
+      );
+    } catch (error) {
+      this.logger.error(`Could not record start for job "${jobId}"`, error);
+    }
   }
 
   @OnQueueEvent('completed')
