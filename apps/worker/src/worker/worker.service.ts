@@ -1,9 +1,15 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { InternalServerErrorException, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { Job, RateLimitError } from 'bullmq';
 import { eq } from 'drizzle-orm';
 
-import { InferenceService, type GenerationSource } from '@libs/inference';
+import {
+  ComfyUnavailableError,
+  PromptLostError,
+  GENERATION_TIMEOUT_MS,
+  InferenceService,
+  type GenerationSource,
+} from '@libs/inference';
 import { type JobMetadata, JobName, QUEUE } from '@libs/queue';
 import { FileService, JobService, schema } from '@libs/shared';
 import {
@@ -12,7 +18,7 @@ import {
   StorageService,
 } from '@libs/storage';
 
-@Processor(QUEUE)
+@Processor(QUEUE, { limiter: { max: 1, duration: 1_000 } })
 export class WorkerService extends WorkerHost {
   private readonly logger = new Logger(WorkerService.name);
 
@@ -26,7 +32,13 @@ export class WorkerService extends WorkerHost {
   }
 
   async process(
-    job: Job<JobMetadata & { comfyPromptId?: string }>,
+    job: Job<
+      JobMetadata & {
+        comfyPromptId?: string;
+        deadline?: number;
+        replayed?: boolean;
+      }
+    >,
   ): Promise<void> {
     this.logger.verbose(`${job.name}: processing job`);
 
@@ -62,6 +74,13 @@ export class WorkerService extends WorkerHost {
 
           try {
             if (record.file_id) return;
+            const deadline =
+              job.data.deadline ?? Date.now() + GENERATION_TIMEOUT_MS;
+            if (!job.data.deadline)
+              await job.updateData({ ...job.data, deadline });
+            if (Date.now() >= deadline)
+              throw new Error('ComfyUI generation deadline exceeded');
+            await this.inferenceService.checkReady();
             let promptId = job.data.comfyPromptId;
             if (!promptId) {
               let source: GenerationSource | undefined;
@@ -109,6 +128,7 @@ export class WorkerService extends WorkerHost {
 
               promptId = await this.inferenceService.submitGeneration({
                 type,
+                promptId: queueJobId,
                 metadata: job.data,
                 source,
               });
@@ -118,6 +138,7 @@ export class WorkerService extends WorkerHost {
             const generated = await this.inferenceService.waitForGeneration(
               promptId,
               type,
+              deadline,
             );
             if (generated.length === 0) {
               throw new InternalServerErrorException(
@@ -157,6 +178,23 @@ export class WorkerService extends WorkerHost {
               `${type}: job "${record.id}" generated ${generated.length} file(s)`,
             );
           } catch (error) {
+            if (
+              error instanceof ComfyUnavailableError ||
+              (error instanceof PromptLostError && !job.data.replayed)
+            ) {
+              if (error instanceof PromptLostError) {
+                await job.updateData({
+                  ...job.data,
+                  comfyPromptId: undefined,
+                  replayed: true,
+                });
+              }
+              this.logger.warn(
+                `${error.message}. Holding queue for job ${queueJobId}`,
+              );
+              await this.worker.rateLimit(10_000);
+              throw new RateLimitError();
+            }
             await this.jobsService.update(record.id, {
               error: error instanceof Error ? error.message : String(error),
             });
@@ -171,6 +209,7 @@ export class WorkerService extends WorkerHost {
           );
       }
     } catch (error) {
+      if (error instanceof RateLimitError) throw error;
       this.logger.error(`${job.name}: job failed`, error);
       throw error;
     }

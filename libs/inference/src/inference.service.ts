@@ -8,8 +8,6 @@ import {
   GENERATION_POLL_INTERVAL_MS,
   GENERATION_TIMEOUT_MS,
   EXTENSION_CONTENT_TYPES,
-  IMAGE_UPLOAD_ATTEMPTS,
-  IMAGE_UPLOAD_RETRY_DELAY_MS,
   PROMPT_FIELDS,
   PROMPT_NODES,
   QUALITY_MEGAPIXELS,
@@ -28,17 +26,30 @@ import type {
   GenerationSource,
 } from './inference.types';
 
+export class ComfyUnavailableError extends Error {}
+export class PromptLostError extends Error {}
+
 @Injectable()
 export class InferenceService {
   private readonly logger = new Logger(InferenceService.name);
 
   constructor(@Inject(COMFYUI_CLIENT_KEY) private readonly client: ComfyApi) {}
 
+  async checkReady(): Promise<void> {
+    await this.request('/system_stats', async (response) => {
+      const stats = await response.json();
+      if (!stats?.system)
+        throw new ComfyUnavailableError('Invalid ComfyUI health response');
+    });
+  }
+
   async submitGeneration(input: {
+    promptId: string;
     type: GenerationJobType;
     metadata: JobMetadata;
     source?: GenerationSource;
   }): Promise<string> {
+    if (await this.hasPrompt(input.promptId)) return input.promptId;
     const sourceFilename = input.source
       ? await this.uploadImage(
           input.source.buffer,
@@ -50,17 +61,19 @@ export class InferenceService {
     const workflow = this.buildWorkflow(
       input.type,
       input.metadata,
+      input.promptId,
       sourceFilename,
     );
 
-    return this.submit(workflow);
+    return this.submit(workflow, input.promptId);
   }
 
   async waitForGeneration(
     promptId: string,
     type: GenerationJobType,
+    deadline: number,
   ): Promise<GeneratedFile[]> {
-    const outputs = await this.awaitCompletion(promptId, type);
+    const outputs = await this.awaitCompletion(promptId, type, deadline);
 
     const files = await this.collectOutputs(outputs);
     this.logger.log(`Generation ${promptId} produced ${files.length} file(s)`);
@@ -71,13 +84,15 @@ export class InferenceService {
   private buildWorkflow(
     type: GenerationJobType,
     metadata: JobMetadata,
+    promptId: string,
     sourceFilename?: string,
   ): ComfyUIWorkflow {
     const workflow = structuredClone(WORKFLOW_TEMPLATES[type]);
 
     workflow[PROMPT_NODES[type]].inputs[PROMPT_FIELDS[type]] = metadata.prompt;
-    workflow[SEED_NODES[type]].inputs[SEED_FIELDS[type]] = Math.floor(
-      Math.random() * Number.MAX_SAFE_INTEGER,
+    workflow[SEED_NODES[type]].inputs[SEED_FIELDS[type]] = Number.parseInt(
+      promptId.replaceAll('-', '').slice(-13),
+      16,
     );
 
     if (
@@ -102,39 +117,93 @@ export class InferenceService {
     return workflow;
   }
 
-  private async submit(workflow: ComfyUIWorkflow): Promise<string> {
-    const result = await this.client
-      .queuePrompt(null, workflow)
-      .catch(async (error: unknown) => {
-        if (error instanceof Response) {
-          throw new Error(
-            `ComfyUI rejected the prompt (HTTP ${error.status}): ${await error.text()}`,
-          );
-        }
-        throw new Error('ComfyUI prompt submission failed', { cause: error });
+  private async request<T>(
+    route: string,
+    read: (response: Response) => Promise<T>,
+    options: Pick<RequestInit, 'method' | 'body'> = {},
+  ): Promise<T> {
+    try {
+      const response = await this.client.fetchApi(route, {
+        ...options,
+        signal: AbortSignal.timeout(60_000),
       });
-    if (!result.prompt_id) throw new Error('ComfyUI returned no prompt ID');
+      if ([502, 503, 504, 429, 408].includes(response.status)) {
+        await response.body?.cancel();
+        throw new ComfyUnavailableError(
+          `ComfyUI ${route.split('?')[0]} returned HTTP ${response.status}`,
+        );
+      }
+      if (
+        !response.ok &&
+        !(response.status === 404 && route.startsWith('/api/jobs/'))
+      ) {
+        await response.body?.cancel();
+        throw new Error(
+          `ComfyUI ${route.split('?')[0]} failed (HTTP ${response.status})`,
+        );
+      }
+      return await read(response);
+    } catch (error) {
+      if (
+        error instanceof TypeError ||
+        error instanceof SyntaxError ||
+        (error instanceof Error &&
+          ['TimeoutError', 'AbortError'].includes(error.name))
+      ) {
+        throw new ComfyUnavailableError('ComfyUI connection interrupted', {
+          cause: error,
+        });
+      }
+      throw error;
+    }
+  }
 
-    this.logger.log(`Submitted prompt ${result.prompt_id}`);
-    return result.prompt_id;
+  private async hasPrompt(promptId: string): Promise<boolean> {
+    return this.request(
+      `/api/jobs/${encodeURIComponent(promptId)}`,
+      async (response) => {
+        const job = await response.json();
+        if (response.status === 404 && job?.error === 'Job not found')
+          return false;
+        if (job?.id !== promptId)
+          throw new Error('Unexpected ComfyUI job response');
+        return true;
+      },
+    );
+  }
+
+  private async submit(
+    workflow: ComfyUIWorkflow,
+    promptId: string,
+  ): Promise<string> {
+    const result = await this.request(
+      '/prompt',
+      (response) => response.json(),
+      {
+        method: 'POST',
+        body: new Blob(
+          [JSON.stringify({ prompt: workflow, prompt_id: promptId })],
+          { type: 'application/json' },
+        ),
+      },
+    );
+    if (result?.prompt_id !== promptId)
+      throw new Error('ComfyUI returned an unexpected prompt ID');
+    this.logger.log(`Submitted prompt ${promptId}`);
+    return promptId;
   }
 
   private async history(promptId: string): Promise<ComfyUIHistoryEntry | null> {
-    const response = await this.client.fetchApi(
+    return this.request(
       `/history/${encodeURIComponent(promptId)}`,
+      async (response) => {
+        const entries = (await response.json()) as Record<
+          string,
+          ComfyUIHistoryEntry
+        >;
+        return entries[promptId] ?? null;
+      },
     );
-    if (response.status === 404) return null;
-    if (!response.ok) {
-      throw new Error(
-        `ComfyUI history request failed (HTTP ${response.status})`,
-      );
-    }
-
-    const entries = (await response.json()) as Record<
-      string,
-      ComfyUIHistoryEntry
-    >;
-    return entries[promptId] ?? null;
   }
 
   private async uploadImage(
@@ -142,24 +211,21 @@ export class InferenceService {
     filename: string,
     contentType: string,
   ): Promise<string> {
-    const blob = new Blob([new Uint8Array(buffer)], { type: contentType });
-    for (let attempt = 1; ; attempt++) {
-      const upload = await this.client.uploadImage(blob, filename);
-      if (upload) {
-        const { info } = upload;
-        return info.subfolder
-          ? `${info.subfolder}/${info.filename}`
-          : info.filename;
-      }
-
-      if (attempt >= IMAGE_UPLOAD_ATTEMPTS) {
-        throw new Error(`ComfyUI image upload failed for ${filename}`);
-      }
-      this.logger.warn(
-        `ComfyUI image upload attempt ${attempt} failed for ${filename}; retrying`,
-      );
-      await sleep(IMAGE_UPLOAD_RETRY_DELAY_MS * attempt);
-    }
+    const form = new FormData();
+    form.append(
+      'image',
+      new Blob([new Uint8Array(buffer)], { type: contentType }),
+      filename,
+    );
+    const upload = await this.request(
+      '/upload/image',
+      (response) => response.json(),
+      { method: 'POST', body: form },
+    );
+    if (!upload?.name) throw new Error('ComfyUI returned no image name');
+    return upload.subfolder
+      ? `${upload.subfolder}/${upload.name}`
+      : upload.name;
   }
 
   private async view(file: ComfyUIOutputFile): Promise<Buffer> {
@@ -168,20 +234,17 @@ export class InferenceService {
       subfolder: file.subfolder ?? '',
       type: file.type,
     });
-    const response = await this.client.fetchApi(`/view?${query}`);
-    if (!response.ok) {
-      throw new Error(
-        `ComfyUI view request failed for ${file.filename} (HTTP ${response.status})`,
-      );
-    }
-    return Buffer.from(await response.arrayBuffer());
+    return this.request(`/view?${query}`, async (response) =>
+      Buffer.from(await response.arrayBuffer()),
+    );
   }
 
   private async awaitCompletion(
     promptId: string,
     type: GenerationJobType,
+    deadline: number,
   ): Promise<Record<string, unknown>> {
-    const deadline = Date.now() + GENERATION_TIMEOUT_MS;
+    let nextCheck = Date.now() + 15_000;
 
     while (true) {
       const entry = await this.history(promptId);
@@ -194,6 +257,13 @@ export class InferenceService {
         );
       }
       if (entry?.status.completed) return entry.outputs;
+
+      if (!entry && Date.now() >= nextCheck) {
+        if (!(await this.hasPrompt(promptId))) {
+          throw new PromptLostError(`ComfyUI lost prompt ${promptId}`);
+        }
+        nextCheck = Date.now() + 15_000;
+      }
 
       const remaining = deadline - Date.now();
       if (remaining <= 0) break;
