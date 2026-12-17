@@ -115,6 +115,8 @@ jobs:
       - name: Publish the Compose stack with matching image versions
         env:
           API_OPENROUTER_KEY: publish-placeholder
+          API_OPENROUTER_MODEL: publish-placeholder
+          WORKER_COMFYUI_URL: https://comfyui.invalid
         run: |
           for service in app api worker; do
             tag="$IMAGE:$service-${VERSION}"
