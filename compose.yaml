@@ -79,11 +79,13 @@ services:
       API_S3_SECRET_KEY: ${API_S3_SECRET_KEY:?API_S3_SECRET_KEY is required}
       API_S3_PUBLIC_BUCKET: ${API_S3_PUBLIC_BUCKET:?API_S3_PUBLIC_BUCKET is required}
       API_S3_PUBLIC_URL: ${API_S3_PUBLIC_URL:?API_S3_PUBLIC_URL is required}
-      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:-http://comfyui:8188}
+      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:?WORKER_COMFYUI_URL is required}
       WATCHPACK_POLLING: "true"
     volumes: *source-volumes
     develop:
       watch: *dependency-watch
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
@@ -157,25 +159,6 @@ services:
     volumes:
       - starter-minio-data:/data
 
-  comfyui:
-    image: ghcr.io/ahegaored/core:latest
-    init: true
-    profiles:
-      - gpu
-    gpus: all
-    ports:
-      - "8188:8188"
-    environment:
-      HF_TOKEN: ${COMFYUI_HF_TOKEN:-}
-      CA_TOKEN: ${COMFYUI_CA_TOKEN:-}
-    volumes:
-      - /workspace:/workspace
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8188/system_stats"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30m
 volumes:
   queue-data:
   starter-minio-data:

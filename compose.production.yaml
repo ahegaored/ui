@@ -25,7 +25,7 @@ services:
       <<: *backend
       API_PORT: "8000"
       API_OPENROUTER_KEY: ${API_OPENROUTER_KEY:?Set API_OPENROUTER_KEY to your OpenRouter key}
-      API_OPENROUTER_MODEL: ${API_OPENROUTER_MODEL:-x-ai/grok-4.7}
+      API_OPENROUTER_MODEL: ${API_OPENROUTER_MODEL:?API_OPENROUTER_MODEL is required}
     depends_on:
       db:
         condition: service_healthy
@@ -39,7 +39,7 @@ services:
     image: ghcr.io/ahegaored/ui:worker
     environment:
       <<: *backend
-      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:-http://host.docker.internal:8188}
+      WORKER_COMFYUI_URL: ${WORKER_COMFYUI_URL:?WORKER_COMFYUI_URL is required}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
