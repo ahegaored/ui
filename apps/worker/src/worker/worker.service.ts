@@ -113,7 +113,6 @@ export class WorkerService extends WorkerHost {
                 source,
               });
 
-              // BullMQ can reclaim a stalled job while ComfyUI is still rendering.
               await job.updateData({ ...job.data, comfyPromptId: promptId });
             }
             const generated = await this.inferenceService.waitForGeneration(
