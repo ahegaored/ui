@@ -6,7 +6,6 @@
 [![Docker platform: linux/amd64 + arm64](https://img.shields.io/badge/Docker-linux%2Famd64_+_arm64-2496ED?logo=docker&logoColor=white)](#running-locally)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#getting-started)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Support me on Ko-fi](https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?logo=kofi&logoColor=white)](https://ko-fi.com/T4X62CQGYW)
 
 **ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core), providing the web interface for generating, editing, and organizing studio-grade adult content.
 
@@ -36,6 +35,10 @@ docker compose --env-file .env -f oci://ghcr.io/ahegaored/ui:latest up -d --wait
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
+
+## Support
+
+<a href="https://ko-fi.com/T4X62CQGYW"><img src="https://img.shields.io/badge/Support_me_on_Ko--fi-72a4f2?logo=kofi&amp;logoColor=white" width="360" alt="Support me on Ko-fi"></a>
 
 ## Disclaimer
 
