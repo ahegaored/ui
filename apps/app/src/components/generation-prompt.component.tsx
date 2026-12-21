@@ -42,6 +42,8 @@ import {
   type AspectRatio,
   QUALITIES,
   type Quality,
+  VIDEO_DURATIONS,
+  type VideoDuration,
 } from '@libs/types/job-names';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
@@ -80,6 +82,7 @@ export function GenerationPrompt({
     aspectRatio: AspectRatio,
     quality: Quality,
     mode: GenerationMode,
+    duration: VideoDuration,
   ) => void;
 }) {
   const [prompt, setPrompt] = useState('');
@@ -87,6 +90,7 @@ export function GenerationPrompt({
     '9:16 (Portrait Widescreen)',
   );
   const [quality, setQuality] = useState<Quality>('low');
+  const [duration, setDuration] = useState<VideoDuration>(5);
   const [mode, setMode] = useState<GenerationMode>(
     source?.mode ?? 'image-to-image',
   );
@@ -107,7 +111,7 @@ export function GenerationPrompt({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canGenerate || uploadInProgress.current) return;
-    onGenerate(prompt.trim(), aspect, quality, mode);
+    onGenerate(prompt.trim(), aspect, quality, mode, duration);
     setPrompt('');
   }
 
@@ -214,40 +218,61 @@ export function GenerationPrompt({
                     <XIcon className="size-3" />
                   </button>
                 </div>
-                <fieldset
-                  aria-label="Source action"
-                  className="ml-auto flex h-8 items-center rounded-full border border-border/60 bg-muted p-0.5"
-                >
-                  {SOURCE_ACTIONS.map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setMode(value)}
-                      aria-pressed={mode === value}
-                      className={cn(
-                        'relative flex h-7 items-center rounded-full px-3 text-xs font-semibold transition-colors duration-200',
-                        mode === value
-                          ? 'text-foreground'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
+                <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+                  {' '}
+                  {mode === 'image-to-video' && (
+                    <fieldset
+                      aria-label="Video duration"
+                      className="flex h-8 items-center rounded-full border border-border/60 bg-muted p-0.5"
                     >
-                      {mode === value && (
-                        <motion.span
-                          layoutId="source-mode-thumb"
-                          transition={
-                            reducedMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', bounce: 0, duration: 0.3 }
-                          }
-                          className="absolute inset-0 rounded-full bg-card shadow-sm"
-                        />
-                      )}
-                      <span className="relative z-10">
-                        {actionLabel(value)}
-                      </span>
-                    </button>
-                  ))}
-                </fieldset>
+                      {VIDEO_DURATIONS.map((seconds) => (
+                        <button
+                          key={seconds}
+                          type="button"
+                          aria-pressed={duration === seconds}
+                          onClick={() => setDuration(seconds)}
+                          className="h-7 w-8 sm:w-10 cursor-pointer rounded-full text-xs font-semibold tabular-nums text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
+                        >
+                          {seconds}s
+                        </button>
+                      ))}
+                    </fieldset>
+                  )}
+                  <fieldset
+                    aria-label="Source action"
+                    className="flex h-8 items-center rounded-full border border-border/60 bg-muted p-0.5"
+                  >
+                    {SOURCE_ACTIONS.map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setMode(value)}
+                        aria-pressed={mode === value}
+                        className={cn(
+                          'relative flex h-7 items-center rounded-full px-2 sm:px-3 text-xs font-semibold transition-colors duration-200',
+                          mode === value
+                            ? 'text-foreground'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {mode === value && (
+                          <motion.span
+                            layoutId="source-mode-thumb"
+                            transition={
+                              reducedMotion
+                                ? { duration: 0 }
+                                : { type: 'spring', bounce: 0, duration: 0.3 }
+                            }
+                            className="absolute inset-0 rounded-full bg-card shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {actionLabel(value)}
+                        </span>
+                      </button>
+                    ))}
+                  </fieldset>
+                </div>
               </div>
             </InputGroupAddon>
           )}

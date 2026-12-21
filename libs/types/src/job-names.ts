@@ -30,3 +30,6 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number];
 export const QUALITIES = ['low', 'high'] as const;
 
 export type Quality = (typeof QUALITIES)[number];
+
+export const VIDEO_DURATIONS = [5, 10, 15] as const;
+export type VideoDuration = (typeof VIDEO_DURATIONS)[number];

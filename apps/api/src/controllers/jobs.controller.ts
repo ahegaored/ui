@@ -158,6 +158,7 @@ export class JobsController {
       QUEUE as QueueName,
       JobName.IMAGE_TO_VIDEO,
       {
+        duration_seconds: dto.duration_seconds,
         prompt,
         original_prompt: dto.prompt,
         request_id: dto.request_id,

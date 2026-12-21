@@ -15,6 +15,9 @@ import {
   SEED_FIELDS,
   SEED_NODES,
   SOURCE_NODE,
+  VIDEO_DURATION_NODE,
+  VIDEO_FIRST_PASS_NODE,
+  VIDEO_STEPS,
   WORKFLOW_TEMPLATES,
 } from './inference.constants';
 import type {
@@ -106,6 +109,16 @@ export class InferenceService {
     if (type === 'TEXT_TO_IMAGE' && 'quality' in metadata && metadata.quality) {
       workflow[RESOLUTION_NODE].inputs.megapixels =
         QUALITY_MEGAPIXELS[metadata.quality];
+    }
+
+    if (
+      type === 'IMAGE_TO_VIDEO' &&
+      'duration_seconds' in metadata &&
+      metadata.duration_seconds !== undefined
+    ) {
+      workflow[VIDEO_DURATION_NODE].inputs.value = metadata.duration_seconds;
+      workflow[VIDEO_FIRST_PASS_NODE].inputs.steps =
+        VIDEO_STEPS[metadata.duration_seconds];
     }
 
     if (sourceFilename) {

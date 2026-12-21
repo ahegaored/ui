@@ -1,3 +1,4 @@
+import type { VideoDuration } from '@libs/types';
 import type { ComfyUIWorkflow, GenerationJobType } from './inference.types';
 import imageToImageWorkflow from './workflows/image-to-image.api.json';
 import imageToVideoWorkflow from './workflows/image-to-video.api.json';
@@ -31,6 +32,13 @@ export const SEED_FIELDS: Record<GenerationJobType, string> = {
   IMAGE_TO_VIDEO: 'noise_seed',
 };
 
+export const VIDEO_FIRST_PASS_NODE = '7f3a9c21:16';
+export const VIDEO_STEPS: Record<VideoDuration, number> = {
+  5: 8,
+  10: 10,
+  15: 12,
+};
+export const VIDEO_DURATION_NODE = '7f3a9c21:25';
 export const SOURCE_NODE = '107';
 
 export const RESOLUTION_NODE = '8543ede5:103';

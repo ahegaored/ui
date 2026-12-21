@@ -33,10 +33,13 @@ export function useCreateImageToImageMutation(
   });
 }
 
+type ImageToVideoRequest = Omit<CreateImageToVideoJobDto, 'duration_seconds'> &
+  Partial<Pick<CreateImageToVideoJobDto, 'duration_seconds'>>;
+
 export function useCreateImageToVideoMutation(
-  options?: UseMutationOptions<JobDto, Error, CreateImageToVideoJobDto>,
+  options?: UseMutationOptions<JobDto, Error, ImageToVideoRequest>,
 ) {
-  return useMutation<JobDto, Error, CreateImageToVideoJobDto>({
+  return useMutation<JobDto, Error, ImageToVideoRequest>({
     mutationFn: async (input) => {
       const { data } = await api.post<JobDto>('/jobs/image-to-video', input);
       return data;

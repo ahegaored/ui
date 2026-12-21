@@ -1,3 +1,4 @@
+import type { VideoDuration } from '@libs/types';
 import { QUEUE } from './queue.constants';
 
 export type QueueName = typeof QUEUE;
@@ -18,6 +19,7 @@ export type ImageToImageMetadata = {
 };
 
 export type ImageToVideoMetadata = {
+  duration_seconds: VideoDuration;
   prompt: string;
   original_prompt: string;
   request_id?: string;

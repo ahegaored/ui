@@ -132,6 +132,9 @@ export function GalleryScreen() {
         job = await mutation.mutateAsync({
           ...request,
           source_file_id: input.source_file_id,
+          ...(input.type === 'IMAGE_TO_VIDEO' && {
+            duration_seconds: input.duration_seconds,
+          }),
         });
       }
       setSubmissions((current) =>
@@ -302,7 +305,7 @@ export function GalleryScreen() {
         source={source}
         onClearSource={() => setSource(undefined)}
         onAttachSource={setSource}
-        onGenerate={(prompt, aspect_ratio, quality, mode) =>
+        onGenerate={(prompt, aspect_ratio, quality, mode, duration) =>
           generate(
             source
               ? {
@@ -311,6 +314,8 @@ export function GalleryScreen() {
                       ? 'IMAGE_TO_VIDEO'
                       : 'IMAGE_TO_IMAGE',
                   prompt,
+                  duration_seconds:
+                    mode === 'image-to-video' ? duration : undefined,
                   source_file_id: source.id,
                   sourceDimensions: source,
                 }

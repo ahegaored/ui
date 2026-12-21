@@ -11,7 +11,12 @@ import {
 } from 'lucide-react';
 
 import { api } from '@/api/api';
-import { ASPECT_RATIOS, QUALITIES } from '@libs/types/job-names';
+import {
+  ASPECT_RATIOS,
+  QUALITIES,
+  VIDEO_DURATIONS,
+  type VideoDuration,
+} from '@libs/types/job-names';
 import type {
   CreateTextToImageJobDto,
   CreateImageToImageJobDto,
@@ -26,6 +31,7 @@ export type GenerationInput =
   | ({ type: 'TEXT_TO_IMAGE' } & CreateTextToImageJobDto)
   | ({
       type: 'IMAGE_TO_IMAGE' | 'IMAGE_TO_VIDEO';
+      duration_seconds?: VideoDuration;
       sourceDimensions?: Pick<GenerationSource, 'width' | 'height'>;
     } & CreateImageToImageJobDto);
 
@@ -34,6 +40,7 @@ function savedInput(job: JobWithRelationsDto): GenerationInput | undefined {
     original_prompt?: string;
     aspect_ratio?: string;
     quality?: string;
+    duration_seconds?: number;
   } | null;
   const prompt = metadata?.original_prompt;
   if (typeof prompt !== 'string' || !prompt.trim()) return;
@@ -55,6 +62,9 @@ function savedInput(job: JobWithRelationsDto): GenerationInput | undefined {
       type: job.type,
       prompt,
       source_file_id: job.source_file_id,
+      duration_seconds: VIDEO_DURATIONS.find(
+        (value) => value === metadata?.duration_seconds,
+      ),
       regenerate_from_id: job.id,
       sourceDimensions: job.source_file ?? undefined,
     };

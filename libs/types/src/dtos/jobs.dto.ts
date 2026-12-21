@@ -17,6 +17,8 @@ import {
   JOB_STATUSES,
   JOB_TYPES,
   QUALITIES,
+  VIDEO_DURATIONS,
+  type VideoDuration,
 } from '../job-names';
 import { FileDto } from './files.dto';
 
@@ -153,4 +155,8 @@ export class CreateImageToImageJobDto {
   source_file_id!: string;
 }
 
-export class CreateImageToVideoJobDto extends CreateImageToImageJobDto {}
+export class CreateImageToVideoJobDto extends CreateImageToImageJobDto {
+  @ApiPropertyOptional({ enum: VIDEO_DURATIONS, default: 5 })
+  @IsIn(VIDEO_DURATIONS)
+  duration_seconds: VideoDuration = 5;
+}
