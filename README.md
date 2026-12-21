@@ -7,6 +7,9 @@
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#getting-started)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
+> [!WARNING]
+> **Adults only (18+).** This software can generate sexually explicit content. You must be at least 18 and of legal age in your jurisdiction to use it. See the [disclaimer](#disclaimer).
+
 **ahegaored/ui** is an AI-infused harness built on top of [ahegaored/core](https://github.com/ahegaored/core), providing the web interface for generating, editing, and organizing studio-grade adult content.
 
 <img src="docs/hero.webp" alt="ahegaored/ui on a Mac and an iPhone with blur mode enabled">
@@ -38,7 +41,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ## Disclaimer
 
-You are solely responsible for how you use the software and for everything you create, store, or distribute with it. Use it only in compliance with all applicable laws. Do not use it to create sexual content depicting minors, real or fictional, or intimate content of a real person without their consent. You must be of legal age in your jurisdiction to use the software.
+You are solely responsible for how you use the software and for everything you create, store, or distribute with it. Use it only in compliance with all applicable laws. Do not use it to create sexual content depicting minors, real or fictional, or intimate content of a real person without their consent. You must be at least 18 and of legal age in your jurisdiction to use the software.
 
 ## License
 
