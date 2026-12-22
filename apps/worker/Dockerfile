@@ -1,4 +1,4 @@
-FROM node:24.10.0-bookworm-slim AS build
+FROM node:24.24.0-alpine AS build
 
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -24,10 +24,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm --filter worker run build \
     && pnpm --filter worker deploy --prod --legacy /app/deploy
 
-FROM node:24.10.0-bookworm-slim
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:24.24.0-alpine
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ffmpeg \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
 ENV NODE_ENV=production

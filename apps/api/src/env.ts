@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const env = z.object({
   NODE_ENV: z.enum(['development', 'staging', 'production']),
-  API_PORT: z.coerce.number().int(),
+  API_PORT: z.preprocess(Number, z.number().int()),
   API_DATABASE_URL: z.url(),
   QUEUE_REDIS_URL: z.url(),
   API_S3_ENDPOINT: z.url(),

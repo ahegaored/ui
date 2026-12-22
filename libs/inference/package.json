@@ -4,8 +4,10 @@
   "types": "src/index.ts",
   "dependencies": {
     "@libs/queue": "workspace:*",
+    "@nestjs/axios": "12.0.2",
     "@nestjs/common": "11.2.11",
     "@nestjs/config": "4.0.4",
-    "@saintno/comfyui-sdk": "0.3.1"
+    "axios": "1.21.1",
+    "rxjs": "7.8.2"
   }
 }

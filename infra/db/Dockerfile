@@ -1,0 +1,5 @@
+FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+RUN apk upgrade --no-cache \
+    && apk add --no-cache su-exec \
+    && sed -i 's/exec gosu postgres/exec su-exec postgres/' /usr/local/bin/docker-entrypoint.sh \
+    && rm /usr/local/bin/gosu

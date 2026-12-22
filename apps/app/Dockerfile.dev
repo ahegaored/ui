@@ -1,4 +1,7 @@
-FROM node:24.10.0-bookworm-slim
+FROM node:24.24.0-alpine
+
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -14,6 +17,7 @@ COPY libs/storage/package.json libs/storage/
 COPY libs/compression/package.json libs/compression/
 COPY libs/queue/package.json libs/queue/
 COPY libs/ai/package.json libs/ai/
+COPY libs/inference/package.json libs/inference/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 

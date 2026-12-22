@@ -48,7 +48,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:17-alpine
+    image: ghcr.io/ahegaored/ui:db
     environment:
       POSTGRES_DB: ui
       POSTGRES_USER: ui
@@ -62,7 +62,7 @@ services:
     restart: unless-stopped
 
   queue:
-    image: redis:7-alpine
+    image: ghcr.io/ahegaored/ui:queue
     volumes:
       - queue:/data
     healthcheck:
@@ -72,7 +72,7 @@ services:
     restart: unless-stopped
 
   storage:
-    image: &minio minio/minio:latest@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    image: ghcr.io/ahegaored/ui:storage
     environment:
       MINIO_ROOT_USER: media
       MINIO_ROOT_PASSWORD: local-storage
@@ -86,7 +86,7 @@ services:
     restart: unless-stopped
 
   storage-init:
-    image: *minio
+    image: ghcr.io/ahegaored/ui:storage
     depends_on:
       storage:
         condition: service_healthy

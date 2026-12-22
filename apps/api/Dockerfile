@@ -1,4 +1,4 @@
-FROM node:24.10.0-bookworm-slim AS build
+FROM node:24.24.0-alpine AS build
 
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -25,18 +25,17 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     && pnpm --filter api deploy --prod --legacy /app/deploy \
     && pnpm --filter @libs/shared deploy --prod --legacy /app/migrator
 
-FROM node:24.10.0-bookworm-slim
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
+FROM node:24.24.0-alpine
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ffmpeg \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
-ENV NODE_ENV=production API_PORT=8000 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN npm install --global pnpm@11.17.0
+ENV NODE_ENV=production API_PORT=8000
 COPY --from=build /app/deploy ./
 COPY --from=build /app/migrator ./migrator
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=30s --retries=3 CMD node -e "fetch('http://127.0.0.1:' + process.env.API_PORT + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
-CMD ["sh", "-c", "pnpm --dir migrator --config.verify_deps_before_run=false run apply && exec node dist/apps/api/src/main.js"]
+CMD ["sh", "-c", "(cd migrator && node_modules/.bin/drizzle-kit migrate --config=./src/db/drizzle.config.ts) && exec node dist/apps/api/src/main.js"]

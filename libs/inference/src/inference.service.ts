@@ -1,10 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ComfyApi } from '@saintno/comfyui-sdk';
+import { HttpService } from '@nestjs/axios';
+import { Injectable, Logger } from '@nestjs/common';
+import { type AxiosRequestConfig, isAxiosError } from 'axios';
+import { firstValueFrom } from 'rxjs';
 
 import type { JobMetadata } from '@libs/queue';
 import {
-  COMFYUI_CLIENT_KEY,
   GENERATION_POLL_INTERVAL_MS,
   GENERATION_TIMEOUT_MS,
   EXTENSION_CONTENT_TYPES,
@@ -36,14 +37,12 @@ export class PromptLostError extends Error {}
 export class InferenceService {
   private readonly logger = new Logger(InferenceService.name);
 
-  constructor(@Inject(COMFYUI_CLIENT_KEY) private readonly client: ComfyApi) {}
+  constructor(private readonly http: HttpService) {}
 
   async checkReady(): Promise<void> {
-    await this.request('/system_stats', async (response) => {
-      const stats = await response.json();
-      if (!stats?.system)
-        throw new ComfyUnavailableError('Invalid ComfyUI health response');
-    });
+    const { data } = await this.request<{ system: unknown }>('/system_stats');
+    if (!data?.system)
+      throw new ComfyUnavailableError('Invalid ComfyUI health response');
   }
 
   async submitGeneration(input: {
@@ -130,93 +129,58 @@ export class InferenceService {
     return workflow;
   }
 
-  private async request<T>(
-    route: string,
-    read: (response: Response) => Promise<T>,
-    options: Pick<RequestInit, 'method' | 'body'> = {},
-  ): Promise<T> {
+  private async request<T>(route: string, options: AxiosRequestConfig = {}) {
     try {
-      const response = await this.client.fetchApi(route, {
-        ...options,
-        signal: AbortSignal.timeout(60_000),
-      });
-      if ([502, 503, 504, 429, 408].includes(response.status)) {
-        await response.body?.cancel();
-        throw new ComfyUnavailableError(
-          `ComfyUI ${route.split('?')[0]} returned HTTP ${response.status}`,
-        );
-      }
-      if (
-        !response.ok &&
-        !(response.status === 404 && route.startsWith('/api/jobs/'))
-      ) {
-        await response.body?.cancel();
-        throw new Error(
-          `ComfyUI ${route.split('?')[0]} failed (HTTP ${response.status})`,
-        );
-      }
-      return await read(response);
+      return await firstValueFrom(
+        this.http.request<T>({ url: route, ...options }),
+      );
     } catch (error) {
-      if (
-        error instanceof TypeError ||
-        error instanceof SyntaxError ||
-        (error instanceof Error &&
-          ['TimeoutError', 'AbortError'].includes(error.name))
-      ) {
+      if (!isAxiosError(error)) throw error;
+      const status = error.response?.status;
+      if (!status || status < 300)
         throw new ComfyUnavailableError('ComfyUI connection interrupted', {
           cause: error,
         });
-      }
-      throw error;
+      if ([502, 503, 504, 429, 408].includes(status))
+        throw new ComfyUnavailableError(
+          `ComfyUI ${route} returned HTTP ${status}`,
+        );
+      throw new Error(`ComfyUI ${route} failed (HTTP ${status})`);
     }
   }
 
   private async hasPrompt(promptId: string): Promise<boolean> {
-    return this.request(
-      `/api/jobs/${encodeURIComponent(promptId)}`,
-      async (response) => {
-        const job = await response.json();
-        if (response.status === 404 && job?.error === 'Job not found')
-          return false;
-        if (job?.id !== promptId)
-          throw new Error('Unexpected ComfyUI job response');
-        return true;
-      },
-    );
+    const { data, status } = await this.request<{
+      id?: string;
+      error?: string;
+    }>(`/api/jobs/${encodeURIComponent(promptId)}`, {
+      validateStatus: (code) => code === 200 || code === 404,
+    });
+    if (status === 404 && data?.error === 'Job not found') return false;
+    if (data?.id !== promptId)
+      throw new Error('Unexpected ComfyUI job response');
+    return true;
   }
 
   private async submit(
     workflow: ComfyUIWorkflow,
     promptId: string,
   ): Promise<string> {
-    const result = await this.request(
-      '/prompt',
-      (response) => response.json(),
-      {
-        method: 'POST',
-        body: new Blob(
-          [JSON.stringify({ prompt: workflow, prompt_id: promptId })],
-          { type: 'application/json' },
-        ),
-      },
-    );
-    if (result?.prompt_id !== promptId)
+    const { data } = await this.request<{ prompt_id: string }>('/prompt', {
+      method: 'POST',
+      data: { prompt: workflow, prompt_id: promptId },
+    });
+    if (data?.prompt_id !== promptId)
       throw new Error('ComfyUI returned an unexpected prompt ID');
     this.logger.log(`Submitted prompt ${promptId}`);
     return promptId;
   }
 
   private async history(promptId: string): Promise<ComfyUIHistoryEntry | null> {
-    return this.request(
+    const { data } = await this.request<Record<string, ComfyUIHistoryEntry>>(
       `/history/${encodeURIComponent(promptId)}`,
-      async (response) => {
-        const entries = (await response.json()) as Record<
-          string,
-          ComfyUIHistoryEntry
-        >;
-        return entries[promptId] ?? null;
-      },
     );
+    return data[promptId] ?? null;
   }
 
   private async uploadImage(
@@ -230,11 +194,10 @@ export class InferenceService {
       new Blob([new Uint8Array(buffer)], { type: contentType }),
       filename,
     );
-    const upload = await this.request(
-      '/upload/image',
-      (response) => response.json(),
-      { method: 'POST', body: form },
-    );
+    const { data: upload } = await this.request<{
+      name: string;
+      subfolder?: string;
+    }>('/upload/image', { method: 'POST', data: form });
     if (!upload?.name) throw new Error('ComfyUI returned no image name');
     return upload.subfolder
       ? `${upload.subfolder}/${upload.name}`
@@ -242,14 +205,15 @@ export class InferenceService {
   }
 
   private async view(file: ComfyUIOutputFile): Promise<Buffer> {
-    const query = new URLSearchParams({
-      filename: file.filename,
-      subfolder: file.subfolder ?? '',
-      type: file.type,
+    const { data } = await this.request<Buffer>('/view', {
+      params: {
+        filename: file.filename,
+        subfolder: file.subfolder ?? '',
+        type: file.type,
+      },
+      responseType: 'arraybuffer',
     });
-    return this.request(`/view?${query}`, async (response) =>
-      Buffer.from(await response.arrayBuffer()),
-    );
+    return data;
   }
 
   private async awaitCompletion(
